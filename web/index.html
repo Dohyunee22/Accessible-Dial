@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport"
+content="width=device-width,initial-scale=1">
+<title>Accessible Dial — Master Hardened</title>
+<style>
+:root{
+ --paper:#f5f2e9;--ink:#191919;
+ --blue:#254ba3;--gold:#d5a623;
+ --red:#c6372d;--line:#dad6cc;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:var(--paper);
+ color:var(--ink);
+ font-family:Arial,"Apple SD Gothic Neo",sans-serif
+}
+main{max-width:1250px;margin:auto;padding:26px}
+header{
+ display:flex;justify-content:space-between;
+ align-items:center;gap:20px;flex-wrap:wrap;
+ padding-bottom:25px;border-bottom:1px solid
+}
+.logo{width:290px;max-width:100%}
+.logo svg{width:100%;height:auto}
+.meta{font:11px/1.7 monospace;letter-spacing:1px}
+h1{font-size:clamp(30px,5vw,52px);margin:18px 0}
+h2{font-size:18px;margin:0 0 18px}
+p{font-size:13px;line-height:1.65}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.panel{
+ min-width:0;background:white;
+ border:1px solid var(--line);padding:22px
+}
+.full{grid-column:1/-1}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,select,input{font:inherit}
+button,select{
+ background:white;border:1px solid #c9c6bc;
+ border-radius:3px;padding:10px;color:var(--ink)
+}
+button{cursor:pointer}
+button:hover{border-color:var(--blue)}
+button:focus-visible,input:focus-visible,
+select:focus-visible{outline:3px solid var(--blue)}
+.primary{background:var(--blue);color:white}
+.lcd{
+ display:block;width:min(100%,340px);
+ aspect-ratio:1;margin:20px auto;
+ border:8px solid #222;border-radius:50%;
+ image-rendering:pixelated
+}
+.matrix{
+ display:grid;grid-template-columns:repeat(9,1fr);
+ background:#191919;gap:9px;max-width:340px;
+ padding:20px;margin:20px auto;border-radius:5px
+}
+.pixel{aspect-ratio:1;border-radius:50%;background:#303030}
+.stats{
+ display:grid;grid-template-columns:repeat(3,1fr);
+ gap:8px;margin:16px 0
+}
+.stats div{padding:12px;border:1px solid var(--line)}
+strong.metric{display:block;font-size:28px;margin-top:6px}
+.small{font-size:11px;color:#59574f}
+.number{font-size:44px;font-weight:bold}
+label{font-size:13px}
+.check{display:flex;gap:8px;padding:9px 0}
+input[type=range]{width:100%;accent-color:var(--blue)}
+.notice{
+ padding:12px;border-left:3px solid var(--gold);
+ background:#faf7ed;font-size:12px
+}
+#lamp{width:56px;height:56px;border-radius:50%;border:1px solid #ccc}
+#bar{height:8px;background:var(--blue);margin:15px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}
+#events{
+ height:190px;overflow:auto;background:#191919;
+ color:#f5f2e9;padding:15px;font:12px/1.6 monospace
+}
+@media(max-width:720px){
+ main{padding:14px}
+ .grid{grid-template-columns:1fr}
+ .panel{padding:16px}
+}
+</style>
+<link rel="stylesheet" href="bauhaus.css">
+</head>
+<body>
+<main>
+<header>
+<div class="logo"><svg viewBox="0 0 470 145" xmlns="http://www.w3.org/2000/svg">
+ <circle cx="65" cy="72" r="42" stroke="#254BA3" stroke-width="15" fill="none"/>
+ <circle cx="65" cy="72" r="18" fill="#E2A719"/>
+ <rect x="65" y="22" width="64" height="15" fill="#C93424"/>
+ <line x1="178" y1="8" x2="178" y2="135" stroke="#222222" stroke-width="1.2"/>
+ <g font-family="Arial,sans-serif" fill="#171717">
+ <text x="211" y="48" font-size="44" font-weight="700" letter-spacing="-.8">Accessible</text>
+ <text x="211" y="91" font-size="44" font-weight="700" letter-spacing="-.8">Dial</text>
+ <text x="212" y="120" font-size="10" letter-spacing="2">WHITE EDITION</text>
+ </g>
+ </svg></div>
+<div class="meta">
+MASTER HARDENED<br>
+FIRMWARE-BASED VIRTUAL LAB<br>
+REV. 2026.12.02
+</div>
+</header>
+<h1>Virtual Lab</h1>
+<p class="notice">
+실제 Master C++ 알고리즘 기반 가상 실험실.
+모든 통신 및 물리 출력은 모의 환경입니다.
+</p>
+<p id="engineState" role="status">Initializing…</p>
+
+<div class="grid" id="lab">
+
+<section class="panel">
+<h2>01 / Sender</h2>
+<canvas id="lcd" class="lcd" width="240" height="240"
+aria-label="Bauhaus LCD"></canvas>
+<pre id="screenText" class="small"></pre>
+<div class="row">
+<button data-action="1">이전</button>
+<select id="page" aria-label="LCD page"></select>
+<button data-action="0">다음</button>
+<button data-action="2">Home</button>
+</div>
+<div class="stats">
+<div>REQUEST<strong class="metric" id="desired">75%</strong></div>
+<div>APPLIED<strong class="metric" id="actual">75%</strong></div>
+<div>STEP<strong class="metric" id="stepText">1%</strong></div>
+</div>
+<label>밝기 요청
+<input id="brightness" type="range" min="0" max="100" value="75">
+</label>
+<div class="row">
+<button id="minus">−</button>
+<button id="plus">+</button>
+<select id="step">
+<option value="1">Precision · 1%</option>
+<option value="10">Normal · 10%</option>
+<option value="25">Quick · 25%</option>
+</select>
+</div>
+<p>가상 각도 <strong id="angleText">0°</strong></p>
+<input id="angle" type="range" min="0" max="359.9"
+step=".1" value="0" aria-label="Virtual angle">
+</section>
+
+<section class="panel">
+<h2>02 / Receiver</h2>
+<div class="matrix" id="matrix"></div>
+<div class="row">
+<select id="mode" aria-label="Matrix mode"></select>
+<span id="activeMode" class="small"></span>
+</div>
+<label class="check"><input type="checkbox" id="automatic">
+독립 Context-Aware 정책 실험</label>
+<p class="small">실제 펌웨어에는 아직 미통합된 정책입니다.</p>
+<div class="row">
+<div id="lamp"></div>
+<div id="lightValue" class="number">75%</div>
+</div>
+<div id="bar"></div>
+<label class="check">
+<input id="matrixOK" type="checkbox" checked>
+Matrix 통신 정상</label>
+<h2>Audio feedback</h2>
+<div class="row">
+<button id="unlockAudio">소리 활성화</button>
+<button id="readback">숫자 확인음</button>
+<button id="stopAudio">중지</button>
+</div>
+<label class="check">
+<input id="changeAudio" type="checkbox" checked>변경음</label>
+<p id="audioInfo" class="small">Audio inactive</p>
+</section>
+
+<section class="panel">
+<h2>03 / Environment</h2>
+<div class="number" id="adcText">2048</div>
+<input id="adc" type="range" min="0" max="4095"
+value="2048" aria-label="Relative ADC">
+<div class="row">
+<button id="sample">새 샘플</button>
+<button id="duplicate">ID 충돌</button>
+<button id="oldSample">역순 샘플</button>
+<button id="stale">데이터 만료</button>
+</div>
+<label class="check">
+<input id="recommend" type="checkbox">
+권장 알고리즘 모의 활성화</label>
+<button id="acceptRecommendation">권장 단계 승인</button>
+<p id="ambientInfo" class="small"></p>
+<p class="small">상대 ADC 값이며 lux 측정값이 아닙니다.</p>
+</section>
+
+<section class="panel">
+<h2>04 / Fault injection</h2>
+<label class="check">
+<input id="online" type="checkbox" checked>모의 연결 정상</label>
+<label class="check">
+<input id="autoAck" type="checkbox" checked>자동 ACK</label>
+<label class="check">
+<input id="simulation" type="checkbox">Simulation</label>
+<select id="health" aria-label="Sensor status">
+<option>OK</option>
+<option>WAITING</option>
+<option>I2C_ERROR</option>
+<option>NO_MAGNET</option>
+<option>MAGNET_WEAK</option>
+<option>MAGNET_STRONG</option>
+<option>MAGNET_INVALID</option>
+<option>STALE</option>
+<option>UNKNOWN</option>
+</select>
+<p class="small" id="transport"></p>
+<div class="row">
+<button id="ack" class="primary">정상 ACK</button>
+<button id="wrongAck">오류 ACK</button>
+<button id="oldAck">이전 ACK</button>
+<button id="sync">재동기화</button>
+</div>
+<p class="small">모의 요청 타임아웃: 3000ms</p>
+</section>
+
+<section class="panel full">
+<h2>05 / Bauhaus settings</h2>
+<div class="row">
+<button data-action="4">White</button>
+<button data-action="5">Dark</button>
+<button data-action="6">Contrast</button>
+<button data-action="7">Large / Small</button>
+<button data-action="8">Auto Home</button>
+<button data-action="9">Idle</button>
+<button data-action="10">Wake</button>
+<button id="boot">Boot</button>
+</div>
+<p>Favorites</p>
+<div class="row">
+<button data-capture="0">Capture 1</button>
+<button data-capture="1">Capture 2</button>
+<button data-capture="2">Capture 3</button>
+<button data-favorite="0">View 1</button>
+<button data-favorite="1">View 2</button>
+<button data-favorite="2">View 3</button>
+</div>
+<p>Settings / Statistics</p>
+<div class="row">
+<button id="save">설정 저장</button>
+<button data-action="12">설정 초기화</button>
+<button data-action="15">통계 초기화</button>
+<button id="reset">실험 초기화</button>
+</div>
+</section>
+
+<section class="panel full">
+<h2>06 / Event monitor</h2>
+<pre id="events" role="log"></pre>
+<p><a href="SOURCE_HASHES.txt">Master source hashes</a></p>
+<p class="small">
+실제 MQTT 네트워크 및 하드웨어 타이밍을 측정하지 않습니다.
+</p>
+</section>
+</div>
+</main>
+
+<script>window.AD_REFERENCE_AVAILABLE=true;</script>
+<script src="bauhaus.js"></script>
+<script src="engine.js"></script>
+<script>
+"use strict";
+
+(async()=>{
+const $=id=>document.getElementById(id);
+const e=await CreateAD();
+const call=(n,...a)=>e["_web_"+n](...a);
+const now=()=>Math.floor(performance.now())>>>0;
+
+const pages=[
+ "Light","Environment","Trend","Control","Suggestion",
+ "Network","Sensor","Accessibility","Favorites",
+ "Activity","Performance","System","Guide"
+];
+
+const modes=[
+ "Bar","Light","Number","Ambient","Geometry","Circle",
+ "Diagonal","Night","Status","Left","Right","Notice",
+ "Standby","Diagnostic","Off"
+];
+
+pages.forEach((n,i)=>$("page").add(new Option(n,i)));
+modes.forEach((n,i)=>$("mode").add(new Option(n,i)));
+
+for(let i=0;i<72;i++){
+ const p=document.createElement("div");
+ p.className="pixel";
+ $("matrix").append(p);
+}
+
+const pixels=[...$("matrix").children];
+const canvas=$("lcd").getContext("2d");
+const image=canvas.createImageData(240,240);
+
+let s,timer=null,bootUntil=0;
+let ac=null,audioEnd=0,oscillators=[];
+let lastSound=0,soundSeen=false;
+
+function log(message){
+ const el=$("events");
+ const lines=el.textContent.split("\n").slice(-80);
+ lines.push((now()/1000).toFixed(2)+"  "+message);
+ el.textContent=lines.join("\n");
+ el.scrollTop=el.scrollHeight;
+}
+
+function state(){
+ if($("simulation").checked)return 3;
+ if(!$("online").checked||!s.synced)return 0;
+ return s.pending?1:2;
+}
+
+function ready(){
+ return $("online").checked&&s.synced&&
+ $("health").selectedIndex===0&&!$("simulation").checked;
+}
+
+function snapshot(){
+ const t=now(),st=state();
+
+ call("snapshot",st,
+ st===3?s.sim:s.actual,
+ st===3?s.sim:s.desired,
+ s.step,$("health").selectedIndex,
+ s.session,t,s.raw,s.id,(t-s.at)>>>0,
+ +$("recommend").checked);
+}
+
+function paint(ptr){
+ const src=e.HEAPU16.subarray(ptr>>>1,(ptr>>>1)+57600);
+
+ for(let i=0;i<src.length;i++){
+  const c=src[i],j=i*4;
+  image.data[j]=Math.round(((c>>11)&31)*255/31);
+  image.data[j+1]=Math.round(((c>>5)&63)*255/63);
+  image.data[j+2]=Math.round((c&31)*255/31);
+  image.data[j+3]=255;
+ }
+ canvas.putImageData(image,0,0);
+}
+
+function draw(){
+ const t=now();
+
+ if(s.pending&&((t-s.pending.at)>>>0)>=3000){
+  clearTimeout(timer);
+  s.pending=null;
+  s.synced=false;
+  s.desired=s.actual;
+  call("context_cancel");
+  snapshot();
+  log("TIMEOUT — RESYNC REQUIRED");
+ }
+
+ if(t<bootUntil){
+  paint(call("framebuffer"));
+ }else{
+  paint(call("render",t));
+  const text=e.UTF8ToString(call("info"));
+  if($("screenText").textContent!==text)
+   $("screenText").textContent=text;
+ }
+
+ if(window.adStudioPaint){
+  window.adStudioPaint(e,t,t<bootUntil);
+ }
+
+ const raw=call("ambient");
+
+ const mode=call("matrix",
+ +$("mode").value,s.actual,
+ +$("online").checked,+s.synced,
+ +($("health").selectedIndex===0),
+ +$("matrixOK").checked,
+ +(raw>=0),Math.max(0,raw),
+ +$("automatic").checked,+$("simulation").checked,
+ +([1,2].includes(call("page"))),t);
+
+ const ptr=call("pixels");
+
+ pixels.forEach((p,i)=>{
+  const n=e.HEAPU8[ptr+i];
+  p.style.background=n
+  ?`rgb(${100+Math.round(n*2.5)},${65+n*2},35)`
+  :"#303030";
+ });
+
+ $("activeMode").textContent=mode<0
+ ?"BUS ERROR · HOLD":modes[mode];
+
+ $("desired").textContent=
+ (state()===3?s.sim:s.desired)+"%";
+
+ $("actual").textContent=s.actual+"%";
+ $("stepText").textContent=s.step+"%";
+ $("lightValue").textContent=s.actual+"%";
+ $("bar").style.width=s.actual+"%";
+
+ $("lamp").style.background=
+ `rgba(255,185,60,${s.actual/100})`;
+
+ $("page").value=call("page");
+
+ $("ambientInfo").textContent=
+ "Accepted ADC: "+raw+
+ " | History: "+call("history")+
+ " | Suggested: "+call("recommendation");
+
+ $("transport").textContent=
+ ["UNAVAILABLE","PENDING","CONFIRMED","SIMULATION"][state()]
+ +" · Session "+s.session+" · Seq "+s.seq;
+}
+
+function refresh(){
+ snapshot();
+ draw();
+}
+
+function action(a,arg=0){
+ bootUntil=0;
+ call("action",a,arg,now());
+ call("context_activity",now());
+ draw();
+}
+
+function invalidate(message){
+ clearTimeout(timer);
+ s.pending=null;
+ s.synced=false;
+ s.desired=s.actual;
+ call("context_cancel");
+ call("dial_reset",s.actual);
+ log(message);
+ refresh();
+}
+
+function play(kind,value){
+ if(!ac||ac.state!=="running"||
+ ac.currentTime<audioEnd)return false;
+
+ let t=ac.currentTime+.02;
+ const count=call("audio",kind,value);
+
+ for(let i=0;i<count;i++){
+  const hz=call("note_hz",i);
+  const dt=call("note_ms",i)/1000;
+
+  if(hz){
+   const o=ac.createOscillator();
+   const g=ac.createGain();
+
+   o.frequency.value=hz;
+   g.gain.value=.025;
+
+   o.connect(g);
+   g.connect(ac.destination);
+
+   o.start(t);
+   o.stop(t+dt);
+
+   oscillators.push(o);
+
+   o.onended=()=>{
+    o.disconnect();g.disconnect();
+    oscillators=oscillators.filter(x=>x!==o);
+   };
+  }
+  t+=dt;
+ }
+
+ audioEnd=t;
+ $("audioInfo").textContent="Original audio · "+count+" segments";
+ return count>0;
+}
+
+function confirm(session,seq,value){
+ if(!ready()||!s.pending||
+ session!==s.pending.session||
+ seq!==s.pending.seq||
+ value!==s.pending.value){
+  log("ACK REJECTED — IDENTITY / VALUE");
+  return;
+ }
+
+ if(((now()-s.pending.at)>>>0)>=3000){
+  invalidate("ACK REJECTED — TIMEOUT");
+  return;
+ }
+
+ const changed=value!==s.actual;
+
+ clearTimeout(timer);
+ s.actual=value;s.desired=value;s.pending=null;
+
+ call("context_confirm",value,now());
+
+ log("ACK ACCEPTED · "+value+"%");
+
+ if(changed){
+  if(value===0||value===100){
+   play(1,value);
+  }else{
+   const busy=ac&&ac.currentTime<audioEnd;
+
+   if(call("allow_change",
+     +$("changeAudio").checked,+!!busy,
+     +soundSeen,lastSound,now()
+   )&&play(0,value)){
+    lastSound=now();soundSeen=true;
+   }
+  }
+ }
+ refresh();
+}
+
+function request(value){
+ value=Math.max(0,Math.min(100,Math.round(value)));
+
+ if(state()===3){
+  s.sim=value;
+  log("SIMULATED VALUE "+value+"%");
+  refresh();
+  return;
+ }
+
+ if(!ready()){
+  log("REQUEST BLOCKED");
+  return;
+ }
+
+ if(value===s.desired)return;
+
+ clearTimeout(timer);
+
+ call("context_request",s.desired,value,now());
+
+ s.desired=value;
+ s.seq=(s.seq+1)>>>0;
+
+ const q={
+  session:s.session,seq:s.seq,value,at:now()
+ };
+
+ s.pending=q;
+
+ log("REQUEST · "+value+"% · #"+q.seq);
+ refresh();
+
+ if($("autoAck").checked){
+  timer=setTimeout(()=>confirm(q.session,q.seq,q.value),120);
+ }
+}
+
+const controlValue=()=>state()===3?s.sim:s.desired;
+
+$("brightness").onchange=x=>request(+x.target.value);
+
+$("plus").onclick=()=>request(call("move",controlValue(),s.step,1));
+$("minus").onclick=()=>request(call("move",controlValue(),s.step,-1));
+
+$("step").onchange=x=>{
+ s.step=+x.target.value;
+ call("dial_reset",controlValue());
+ refresh();
+};
+
+$("angle").oninput=x=>{
+ $("angleText").textContent=x.target.value+"°";
+ request(call("angle",controlValue(),s.step,+x.target.value));
+};
+
+$("page").onchange=x=>action(3,+x.target.value);
+
+document.querySelectorAll("[data-action]").forEach(b=>
+ b.onclick=()=>action(+b.dataset.action)
+);
+
+document.querySelectorAll("[data-capture]").forEach(b=>
+ b.onclick=()=>action(13,+b.dataset.capture)
+);
+
+document.querySelectorAll("[data-favorite]").forEach(b=>
+ b.onclick=()=>action(14,+b.dataset.favorite)
+);
+
+$("mode").onchange=$("automatic").onchange=()=>{
+ call("context_cancel");
+ call("context_activity",now());
+ draw();
+};
+
+$("matrixOK").onchange=draw;
+
+$("online").onchange=()=>{
+ s.session=(s.session+1)>>>0;
+ s.raw=-1;
+ invalidate($("online").checked
+ ?"LINK RETURNED — SYNC REQUIRED":"LINK LOST");
+};
+
+$("sync").onclick=()=>{
+ if(!$("online").checked||$("simulation").checked)return;
+
+ clearTimeout(timer);
+ s.pending=null;s.synced=true;s.desired=s.actual;
+
+ call("dial_reset",s.actual);
+ call("context_recover",now());
+
+ log("SYNC COMPLETE");
+ refresh();
+};
+
+$("simulation").onchange=()=>{
+ s.sim=s.actual;
+ invalidate("SIMULATION MODE CHANGED");
+};
+
+$("health").onchange=()=>{
+ if(s.pending)invalidate("SENSOR STATE CHANGED");
+ else refresh();
+};
+
+$("ack").onclick=()=>{
+ if(s.pending)confirm(s.pending.session,s.pending.seq,s.pending.value);
+};
+
+$("wrongAck").onclick=()=>{
+ if(s.pending)confirm(s.pending.session,s.pending.seq,(s.pending.value+1)%101);
+};
+
+$("oldAck").onclick=()=>{
+ if(s.pending)confirm(s.pending.session,(s.pending.seq-1)>>>0,s.pending.value);
+};
+
+$("adc").oninput=x=>$("adcText").textContent=x.target.value;
+
+$("sample").onclick=()=>{
+ s.raw=+$("adc").value;
+ s.sampleCounter=(s.sampleCounter+1)>>>0;
+ s.id=s.sampleCounter;
+ s.at=now();
+
+ log("NEW ADC SAMPLE · "+s.id);
+ refresh();
+};
+
+$("duplicate").onclick=()=>{
+ s.raw=(Math.max(0,s.raw)+1)%4096;
+ log("INJECT CONFLICTING SAMPLE");
+ refresh();
+};
+
+$("oldSample").onclick=()=>{
+ s.id=(s.sampleCounter-1)>>>0;
+ s.at=now();
+
+ log("INJECT OLD SAMPLE");
+ refresh();
+};
+
+$("stale").onclick=()=>{
+ s.at=(now()-2501)>>>0;
+ log("INJECT EXPIRED SAMPLE");
+ refresh();
+};
+
+$("recommend").onchange=refresh;
+
+$("acceptRecommendation").onclick=()=>{
+ const n=call("recommendation");
+
+ if(![1,10,25].includes(n))return;
+
+ s.step=n;$("step").value=n;
+
+ call("dial_reset",controlValue());
+ log("RECOMMENDATION APPROVED");
+ refresh();
+};
+
+$("unlockAudio").onclick=async()=>{
+ const Audio=window.AudioContext||window.webkitAudioContext;
+
+ if(!Audio)return;
+
+ ac=ac||new Audio();
+ await ac.resume();
+
+ $("audioInfo").textContent="Audio ready";
+};
+
+$("readback").onclick=()=>{
+ if(ready()&&!s.pending)play(2,s.actual);
+};
+
+$("stopAudio").onclick=()=>{
+ oscillators.forEach(o=>{try{o.stop()}catch(err){}});
+ oscillators=[];
+ audioEnd=ac?ac.currentTime:0;
+ $("audioInfo").textContent="Audio stopped";
+};
+
+function restore(){
+ try{
+  const raw=JSON.parse(localStorage.getItem("AD_SETTINGS")||"null");
+
+  if(!Array.isArray(raw)||
+  raw.length!==call("settings_size")||
+  !raw.every(n=>Number.isInteger(n)&&n>=0&&n<=255))
+   return;
+
+  const ptr=call("settings");
+  e.HEAPU8.set(raw,ptr);
+
+  log(call("restore")?"SETTINGS CRC VALID":"SETTINGS CRC REJECTED");
+ }catch(err){
+  log("SETTINGS RESTORE FAILED");
+ }
+}
+
+$("save").onclick=()=>{
+ action(11);
+
+ try{
+  const ptr=call("settings");
+
+  const raw=Array.from(
+   e.HEAPU8.subarray(ptr,ptr+call("settings_size"))
+  );
+
+  localStorage.setItem("AD_SETTINGS",JSON.stringify(raw));
+
+  call("save_result",1,now());
+ }catch(err){
+  call("save_result",0,now());
+ }
+
+ draw();
+};
+
+$("boot").onclick=()=>{
+ call("boot");
+ bootUntil=now()+900;
+ draw();
+};
+
+$("reset").onclick=()=>{
+ clearTimeout(timer);
+ $("stopAudio").click();
+
+ s={
+  actual:75,desired:75,sim:75,step:1,
+  session:1,seq:0,pending:null,synced:true,
+  raw:2048,id:1,sampleCounter:1,at:now()
+ };
+
+ ["online","autoAck","matrixOK","changeAudio"].forEach(
+  id=>$(id).checked=true
+ );
+
+ ["simulation","automatic","recommend"].forEach(
+  id=>$(id).checked=false
+ );
+
+ $("health").selectedIndex=0;
+ $("mode").value=0;
+ $("step").value=1;
+ $("brightness").value=75;
+ $("adc").value=2048;
+ $("adcText").textContent="2048";
+ $("angle").value=0;
+ $("angleText").textContent="0°";
+ $("events").textContent="";
+
+ call("reset");
+ restore();
+
+ bootUntil=now()+900;
+ refresh();
+};
+
+$("engineState").textContent="C++ / WebAssembly ready · Virtual only";
+
+$("reset").click();
+
+setInterval(snapshot,200);
+setInterval(draw,100);
+
+})().catch(err=>{
+ document.getElementById("engineState").textContent=
+ "ENGINE ERROR: "+err.message;
+ document.getElementById("lab").inert=true;
+ console.error(err);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,384 @@
+# Accessible Dial
+
+**Simple. Intuitive. Accessible.**
+
+![Bauhaus UI Design Concept](web/design-reference.png)
+
+![C++](https://img.shields.io/badge/C++-00599C?style=flat-square)
+![ESP32](https://img.shields.io/badge/ESP32-191919?style=flat-square)
+![WebAssembly](https://img.shields.io/badge/WebAssembly-654FF0?style=flat-square)
+![PlatformIO](https://img.shields.io/badge/PlatformIO-F5822A?style=flat-square)
+![MQTT](https://img.shields.io/badge/MQTT-660066?style=flat-square)
+![Status](https://img.shields.io/badge/Status-Software_Prototype-234BBE?style=flat-square)
+
+## Live Demonstration
+
+[![Launch Live Demo](https://img.shields.io/badge/LAUNCH-LIVE_DEMO-234BBE?style=for-the-badge)](https://accessible-dial-white.netlify.app/)
+
+[![Web Development](https://img.shields.io/badge/READ-WEB_ENGINEERING-191919?style=for-the-badge)](docs/WEB_DEVELOPMENT.md)
+
+### Accessible Dial — Bauhaus White Edition
+
+An interactive virtual laboratory powered by selected
+original embedded C++ algorithms through WebAssembly.
+
+| Feature | Description |
+|---|---|
+| Control | Interactive virtual rotary input |
+| Hardware View | Original LCD framebuffer |
+| Studio View | Scalable SVG interface |
+| Design Gallery | Bauhaus visual concepts |
+| System Lab | Simulated exception scenarios |
+| LED Matrix | 15 logical display modes |
+| LCD | 13 information pages |
+| Engine validation | 1656 basic checks |
+| View validation | 42 metadata cases |
+
+### How the Demo Was Built
+
+```mermaid
+flowchart LR
+    A[Original C++] --> B[Emscripten]
+    B --> C[WebAssembly]
+    C --> D[JavaScript]
+    D --> E[Hardware View]
+    D --> F[SVG Studio]
+    E --> G[Netlify]
+    F --> G
+```
+
+The virtual laboratory reuses selected original C++
+modules instead of duplicating all firmware logic
+in JavaScript.
+
+The final Studio renderer uses structured C++ view
+metadata to produce high-resolution SVG graphics.
+
+**[Read the complete web development case study](docs/WEB_DEVELOPMENT.md)**
+
+> Browser communication, sensors and physical outputs
+> are simulated. Physical validation remains pending.
+
+## 01. Project Overview
+
+Accessible Dial is an accessibility-oriented embedded
+systems project designed to explore intuitive rotary
+control and multimodal feedback.
+
+The project combines embedded C++ software,
+communication state management, display algorithms,
+audio feedback, and a WebAssembly virtual laboratory.
+
+The design emphasizes clarity, predictability,
+modularity, and reliable state representation.
+
+### Project Information
+
+| Category | Description |
+|---|---|
+| Project | Accessible Dial |
+| Domain | Embedded Systems / HCI / IoT |
+| Platform | ESP32 family |
+| Development | C++, PlatformIO |
+| Communication | MQTT-based architecture |
+| Display | Circular LCD, 9 x 8 LED Matrix |
+| Web Technology | WebAssembly, Emscripten, SVG |
+| Visual Identity | Bauhaus White Edition |
+| Team Size | 2 |
+| My Responsibility | Software development |
+| Milestone | December 2, 2026 |
+| Status | Software prototype |
+
+## 02. Engineering Objectives
+
+- Provide predictable rotary input behavior.
+- Separate requested and confirmed output states.
+- Prevent stale sensor data from being treated as current.
+- Provide clear communication and fault feedback.
+- Maintain consistent behavior at boundary conditions.
+- Support multiple visual and audio feedback modes.
+- Enable software testing before physical integration.
+- Reuse C++ algorithms in the browser environment.
+
+## 03. System Architecture
+
+```mermaid
+flowchart TD
+    A[Rotary Input] --> B[Dial Logic]
+    B --> C[Requested State]
+    C --> D[Communication Layer]
+    D --> E[Reported State]
+    E --> F[Display View Model]
+    E --> G[LED Matrix Algorithms]
+    E --> H[Audio Feedback]
+    I[Ambient Data] --> F
+    F --> J[Hardware Renderer]
+    F --> K[View Metadata Bridge]
+    K --> L[SVG Studio Renderer]
+    J --> M[Hardware View]
+    L --> N[Studio View]
+    D --> O[Fault and State Management]
+```
+
+The diagram represents the logical software architecture,
+including browser simulation and presentation layers.
+
+[Detailed system architecture](docs/ARCHITECTURE.md)
+
+## 04. Core Software Features
+
+### Rotary Input
+
+- Configurable 1%, 10%, and 25% control increments.
+- Circular angle normalization.
+- Direction and accumulated angle handling.
+- Minimum and maximum value boundaries.
+- Invalid input handling.
+
+### LCD Interface
+
+The LCD software supports 13 interface pages.
+
+| No. | Page |
+|---:|---|
+| 1 | Light |
+| 2 | Environment |
+| 3 | Ambient Trend |
+| 4 | Control Mode |
+| 5 | Recommendation |
+| 6 | Connection |
+| 7 | Sensor Health |
+| 8 | Accessibility |
+| 9 | Favorites |
+| 10 | Activity |
+| 11 | Performance |
+| 12 | System Information |
+| 13 | Guide |
+
+Additional capabilities include three visual themes,
+settings persistence, CRC validation, idle behavior,
+and session-aware display updates.
+
+### LED Matrix
+
+The software supports 15 matrix display modes.
+
+| No. | Mode |
+|---:|---|
+| 1 | Bar |
+| 2 | Light |
+| 3 | Number |
+| 4 | Ambient |
+| 5 | Geometry |
+| 6 | Circle |
+| 7 | Diagonal |
+| 8 | Night |
+| 9 | Status |
+| 10 | Left |
+| 11 | Right |
+| 12 | Notice |
+| 13 | Standby |
+| 14 | Diagnostic |
+| 15 | Off |
+
+The context-aware automatic selection policy is
+an independently simulated experimental component.
+It is not integrated into the active firmware.
+
+### Audio Feedback
+
+- Numeric readback using Morse digit rhythms.
+- Change notification.
+- Minimum and maximum endpoint notifications.
+- Logical audio pattern generation.
+- Busy-state and cooldown handling.
+
+### State Management
+
+The display model distinguishes:
+
+| State | Meaning |
+|---|---|
+| Unavailable | No valid confirmed system state |
+| Pending | Request awaiting confirmation |
+| Confirmed | Matching requested and reported values |
+| Simulation | Explicitly simulated state |
+
+[Detailed algorithm documentation](docs/ALGORITHMS.md)
+
+## 05. Bauhaus Design System
+
+The visual design uses geometric forms, minimal typography,
+and a restrained primary-color palette.
+
+| Color | Purpose |
+|---|---|
+| Ivory | Primary background |
+| Cobalt Blue | Control and information |
+| Yellow | Attention and limits |
+| Red | Fault and unavailable states |
+| Green | Confirmation |
+
+Status information is represented through text,
+symbols, and color rather than color alone.
+
+The original design concept is available in the image
+at the top of this README and in the Design Gallery.
+
+## 06. Firmware-Driven Web Simulation
+
+The virtual laboratory reuses selected C++ algorithms
+through a WebAssembly build.
+
+```mermaid
+flowchart LR
+    A[C++ View Model] --> B[Original LCD Renderer]
+    A --> C[View Metadata]
+    B --> D[240 x 240 Framebuffer]
+    C --> E[SVG Renderer]
+    D --> F[Hardware View]
+    E --> G[Studio View]
+```
+
+### Hardware View
+
+Displays the native 240 x 240 firmware framebuffer.
+
+### Studio View
+
+Uses C++-generated display metadata with scalable
+SVG typography, geometry, icons, and graphs.
+
+### Design Gallery
+
+Provides static Bauhaus interface concepts,
+separate from live simulated system state.
+
+### System Lab
+
+Provides simulated sensor inputs, communication
+faults, acknowledgment scenarios, and event logs.
+
+## 07. Software Validation
+
+| Verification | Recorded Result |
+|---|---:|
+| Master archive manifest | 947 / 947 |
+| Master firmware build configurations | 5 / 5 |
+| Master headers reused in WebAssembly | 9 |
+| WebAssembly basic checks | 1,656 passed |
+| View metadata cases | 42 passed |
+
+The archive manifest count represents file integrity.
+The firmware build results represent compilation.
+The WebAssembly cases represent selected software
+behavior, not physical reliability measurements.
+
+These verification categories are intentionally
+reported separately.
+
+[Validation details](validation/VALIDATION.md)
+
+[Test case breakdown](validation/TEST_CASES.md)
+
+## 08. Engineering Decisions
+
+- Separate requested and confirmed state.
+- Preserve the original firmware rendering path.
+- Share algorithms between firmware and web simulation.
+- Separate experimental policies from active firmware.
+- Maintain source integrity and reproducible test evidence.
+- Separate software verification from physical validation.
+
+[Engineering decisions and trade-offs](docs/ENGINEERING_DECISIONS.md)
+
+## 09. My Contributions
+
+**Role: Software Developer**
+
+I was responsible for the software development
+of the December 2, 2026 milestone, including:
+
+- Software architecture and C++ algorithm development.
+- LCD interface and display rendering.
+- LED Matrix display algorithms.
+- Audio feedback logic.
+- Communication and state management.
+- Exception handling and software validation.
+- WebAssembly integration and browser simulation.
+- Bauhaus-inspired web presentation and deployment.
+- Technical documentation and source organization.
+
+My teammate proposed the initial project concept
+and was responsible for haptic feedback and
+hardware control.
+
+The development workflow included software implementation, build execution, and validation.
+
+[Detailed contribution breakdown](CONTRIBUTIONS.md)
+
+## 10. Repository Structure
+
+| Directory | Contents |
+|---|---|
+| firmware/ | Selected embedded C++ modules |
+| web/ | Bauhaus White Edition virtual lab |
+| tests/ | WebAssembly regression test |
+| tools/ | Browser C++ engine source |
+| docs/ | Technical documentation |
+| validation/ | Validation records and source hashes |
+
+This repository is a selected software portfolio,
+not a complete hardware-ready firmware distribution.
+
+## 11. Run the Web Demo Locally
+
+Requirements: Python 3 and a WebAssembly-compatible browser.
+
+From the repository root:
+
+```bash
+python3 -m http.server 8000 --bind 127.0.0.1 --directory web
+```
+
+Open http://127.0.0.1:8000 in a browser.
+
+To stop the local server, press Ctrl+C.
+
+## 12. Run the Browser Engine Regression Test
+
+Requirements: Node.js.
+
+```bash
+node tests/test_engine.cjs "$PWD/web/engine.js"
+```
+
+The published engine is supplied as a prebuilt
+WebAssembly-enabled JavaScript module.
+
+The original build additionally required Emscripten,
+Arduino compatibility headers, and Adafruit GFX.
+Those complete build dependencies are not bundled here.
+
+## 13. Development History
+
+[Development log](docs/DEVELOPMENT_LOG.md)
+
+[Changelog](CHANGELOG.md)
+
+## 14. Current Limitations
+
+- Physical system validation remains pending.
+- Haptic integration remains pending.
+- Real MQTT latency and reliability are not established.
+- Browser communication and sensor inputs are simulated.
+- Full browser interaction regression remains pending.
+- Experimental context-aware policy is not active firmware.
+
+[Detailed limitations](docs/LIMITATIONS.md)
+
+---
+
+**Accessible Dial / Bauhaus White Edition**
+
+Software prototype and technical portfolio.

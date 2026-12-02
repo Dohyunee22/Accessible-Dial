@@ -1,0 +1,11 @@
+{
+  "edition": "Bauhaus White Edition",
+  "master_sha256": "9ac139738fd67509d13dd44b7624d7b0022cdd885a4966bca74a336a388bfc2f",
+  "engine_sha256": "a2fe46a155296f049760e4f354c2a3b42554f6d39cf8ce4cae08c6fd6e5a3912",
+  "original_engine_checks": 1656,
+  "metadata_checks": 42,
+  "reference_image_included": true,
+  "hardware_connection": false,
+  "browser_interaction_tests": "not yet verified",
+  "context_policy": "independent simulation"
+}
