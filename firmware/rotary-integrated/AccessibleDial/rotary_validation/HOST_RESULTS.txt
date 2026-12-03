@@ -1,0 +1,108 @@
+PASS: all 13 pages reachable; valid contextual matrix modes and bounded intensities
+PASS: brightness, endpoint clamp, inactivity exit
+PASS: all 3 real step intents; no action on entry
+PASS: suggestion approval and missing ambient rejection
+PASS: audio, 3 themes, large, auto-home, idle, persistence request
+PASS: 3 capture/recall slots, pending-state rejection
+PASS: sync, guide readback, session reset, restore defaults
+PASS: sensor/link cancellation and pending commit rejection
+PASS: unsigned millis rollover in dwell/commit
+PASS: 1515 matrix wire combinations; no collision with audio commands
+PASS: malformed wire data and lease expiration across wrap
+PASS: owner interlock, foreign-source rejection, restart recovery and rollover
+PASS: raw motion postpones dwell; wrap and baseline handling
+PASS: 100000 deterministic randomized events, state/option/output invariants
+PASS: static active-firmware integration wiring, matching wire contract and exclusive-input profile
+PASS: JSON framing 11 cases
+PASS: 101 brightness values, level metadata, boundary and duty tests
+PASS: 101 distinct audio codes, bounds, endpoint distinction, rate and wrap
+PASS: optional touch confirmation boot-held, debounce, hold, rearm and uint32 wrap
+PASS: replay identity, conflict, superseded, endpoint match, duplicate event, expiry, eviction, millis wrap
+PASS: session high-water 100000 forward+stale pairs, uint32 wrap, half-range, 16-source capacity, reset, queue copyability
+PASS: 101 logical matrix frames, bar boundaries, blank rows, invalid inputs
+PASS: strict state identity, session token, revision rollover and inconsistent equal-revision sync and applied command identity
+PASS: report pin mapping, collisions, dimensions, 256 sensor status codes
+PASS: continuous 101-value increments, full turn, wrap, reversal, endpoints and refresh
+PASS: 202 profile/value combinations, angle, endpoint, reversal, reset, coalescing and healthy refresh tests
+PASS: 4096 raw codes, 256 status bytes, wrap, reversed direction, gap/offline reset, millis wrap, full turn
+PASS: mailbox skipped samples, delayed and expired samples, sequence/time wrap, 100000 seeded continuous-angle invariants
+PASS: Lab 3 reported ADC examples and disabled-by-default recommendation
+PASS: UI states, ambient publisher age, duplicate/reordered samples, expiry, rollover and reset
+PASS: LF/CRLF, embedded CR/NUL, overflow, exact buffer limit and recovery
+PASS: LF/CRLF, embedded CR/NUL, overflow, exact buffer limit and recovery
+PASS: node_red_flow.json graph, JS, correlated sync, stale/old revision, reboot, input, state-only, offline guards, native tracking, retained replies, clock rollback, identity, equal revision conflict/recovery and missing state
+PASS: node_red_lab_dashboard.json graph, JS, correlated sync, stale/old revision, reboot, input, state-only, offline guards, native tracking, retained replies, clock rollback, identity, equal revision conflict/recovery and missing state
+PASS: session contract static checks (receiver, sender, both flows and measurement client)
+PASS: seven common MQTT topic strings, two Flow topic/retain checks, pinned core/dependencies, PWM channel separation (static checks)
+PASS: ambient session/age contract and identical serial framing (static checks)
+PASS: obsolete receiver control paths absent; opt-in touch readback only
+PASS: confirmed-value readback contract (static checks)
+PASS: sender equal-revision STATE conflict handling (static integration check)
+PASS: measurement frame matching, invalid inputs, failed-trial exclusion from RTT, summary
+PASS: incomplete measurement exits nonzero
+PASS: strict non-retained rejection matching and consistent fresh-state recovery
+PASS: sync applied-command identity and same-revision consistency
+PASS: Python source syntax
+PASS: offline event log classification, simulation distinction, fault event coverage
+PASS: diagnostic fault coverage and strict event framing
+PASS: 11817 semantic UI combinations
+PASS: confirmed state
+PASS: brightness endpoints
+PASS: pending state
+PASS: unavailable state priority
+PASS: simulation distinction
+PASS: ambient presentation
+PASS: audio guide semantics
+PASS: stale state priority
+PASS: storage failure notice
+PASS: BAUHAUS UI TESTS
+PASS: pixel bounds and invalid input
+PASS: 15 valid mode commands
+PASS: 101 lighting values and power cap
+PASS: numeric display 1..100
+PASS: ambient freshness and rollover
+PASS: connectivity and recovery transitions
+PASS: direction symmetry
+PASS: Night and Standby intensity caps
+PASS: 37875 Matrix state combinations
+PASS: 225 ordered mode-pair transitions
+PASS: MATRIX EXTENDED HOST TESTS
+PASS: actual healthy sensor token
+PASS: sensor fault does not masquerade as confirmation
+PASS: upper and lower limit notices cleared
+PASS: eight actual sensor-health definitions
+PASS: producer timestamp and delayed queue rejection
+PASS: producer timestamp rollover
+PASS: ambient sample expiration after queue delay
+PASS: disabled recommendation indication
+PASS: storage failure notice priority
+PASS: endpoint notice invalidated by pending state
+PASS: sensor fault and storage fault priority
+PASS: 157560 stable presentation combinations
+PASS: known text-width budgets
+PASS: all four reproduced UI defects corrected
+PASS: STABLE UI HOST TESTS
+PASS: 3939 UI combinations
+PASS: pending, unavailable, simulation
+PASS: invalid states rejected
+PASS: stale snapshot
+PASS: ambient ring and sequence rollover
+PASS: observed analytics
+PASS: settings and 80 corruption cases
+PASS: confirmed preset capture
+PASS: uptime rollover
+PASS: auto-home and wake
+PASS: 10000 navigation operations
+PASS: WHITE EDITION CORE TESTS
+PASS: conflicting duplicate ADC rejected
+PASS: old sample rejected
+PASS: duplicate samples cannot renew TTL
+PASS: ambient age rollover
+PASS: disabled recommendation isolated
+PASS: recovery after snapshot expiry
+PASS: incorrect confirmation value rejected
+PASS: timeout and delayed response isolation
+PASS: connection loss and recovery lifecycle
+PASS: expired transient events cleared
+HARDENING REGRESSION TESTS PASSED
+PASS: complete selected host regression suite; NOT a target build or physical test

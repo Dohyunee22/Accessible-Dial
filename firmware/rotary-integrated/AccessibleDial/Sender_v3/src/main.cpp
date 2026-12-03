@@ -1,0 +1,865 @@
+#include <Arduino.h>
+#include <esp_arduino_version.h>
+#if ESP_ARDUINO_VERSION_MAJOR != 2
+#error "Use Arduino-ESP32 2.x"
+#endif
+#include <WiFi.h>
+#include <PubSubClient.h>
+#include <ArduinoJson.h>
+#include <esp_system.h>
+#include <cstdlib>
+#include <cstring>
+#include <cerrno>
+#include "config.h"
+#include "dial_logic.h"
+#include "angle_input.h"
+#include "json_frame.h"
+#include "sample_guard.h"
+#include "interface_state.h"
+#include "serial_frame.h"
+#include "state_contract.h"
+#ifndef DIAL_ROTARY_ONLY
+#define DIAL_ROTARY_ONLY 0
+#endif
+#if DIAL_ROTARY_ONLY
+#include "rotary_wire.h"
+#endif
+#if DIAL_AS5600
+#include <Wire.h>
+#endif
+#ifndef DIAL_LCD
+#define DIAL_LCD 0
+#endif
+#if DIAL_LCD
+#include <Adafruit_GC9A01A.h>
+#endif
+#if DIAL_ROTARY_ONLY && (!DIAL_LCD || !DIAL_AS5600)
+#error "Rotary-only integration needs angle sensor and LCD"
+#endif
+#if (DIAL_AS5600 || DIAL_LCD) && !defined(CONFIG_IDF_TARGET_ESP32S3)
+#error "Report sensor/display profile requires ESP32-S3"
+#endif
+#if DIAL_AS5600 || DIAL_LCD
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
+#include <freertos/queue.h>
+#endif
+
+// Motor-free transmitter. All feedback is a serial event, not physical force.
+constexpr char SET[]="home/light/set", STATE[]="home/light/state";
+constexpr char AVAIL[]="home/light/availability", ERROR_TOPIC[]="home/light/error";
+constexpr char QUERY[]="home/light/query", SYNC[]="home/light/sync", FEEDBACK_TOPIC[]="home/light/feedback";
+constexpr char AMBIENT_TOPIC[]="accessibledial/state/ambient";
+AmbientRecommendation ambient;
+int previewRecommendation=0; uint32_t previewAt=0;
+char receiverBoot[9]={};uint32_t receiverRevision=0;
+char receiverAppliedSource[24]={};uint32_t receiverAppliedSeq=0;
+int endpointQueued=-1;
+uint32_t lastSetTx=0; bool sentSet=false;
+WiFiClient transport;
+PubSubClient mqtt(transport);
+DialLogic dial; // dial.value is desired value; actual is last reported value.
+char source[24],clientId[32];
+uint32_t seq=0,pendingSeq=0,querySeq=0,sentAt=0,queryAt=0,lastQuery=0,lastFresh=0;
+uint32_t lastWifi=0,lastMqtt=0;
+int actual=0,inFlight=0;
+bool actualKnown=false;
+ReportHardware::SensorHealth sensorHealth=ReportHardware::SensorHealth::Waiting;
+bool pending=false,queryPending=false,online=false,synced=false,usable=true;
+const bool simulated=WIFI_SSID[0]=='\0';
+SerialFrame<80> serialFrame;
+
+void feedback(const char* event){Serial.printf("EVENT %s\n",event);}
+void invalidate(const char* why){
+ if(why)feedback(why);
+ pending=false;queryPending=false;synced=false;actualKnown=false;endpointQueued=-1;dial.sync(actual);ambient.clear();previewRecommendation=0;
+ receiverBoot[0]=0;receiverRevision=0;receiverAppliedSource[0]=0;receiverAppliedSeq=0;
+ lastQuery=millis()-1000UL;
+}
+void disconnected(){if(online||synced||pending||queryPending)invalidate("LINK_LOST");online=false;}
+bool ready(){return simulated||(usable&&mqtt.connected()&&online&&synced);}
+#if DIAL_LCD
+
+#include "white_ui_core.h"
+#include "white_ui_render.h"
+#include <Preferences.h>
+
+using DisplaySnapshot = WhiteUI::Snapshot;
+
+QueueHandle_t displayQueue=nullptr;
+QueueHandle_t uiQueue=nullptr;
+#if DIAL_ROTARY_ONLY
+#include "rotary_ui.h"
+#include <type_traits>
+static_assert(std::is_trivially_copyable<WhiteUI::Model>::value,"Model mailbox must be copyable");
+WhiteUI::Model rotaryModel;
+RotaryUI::Controller rotary;
+Preferences rotaryPrefs;
+bool rotaryStorage=false,rotarySaved=false,rotaryWriteSeen=false;
+uint8_t rotaryPersisted[WhiteUI::Settings::Size]={};
+uint32_t rotaryWriteAt=0;
+void applyRotary(RotaryUI::Result result);
+void rotateBrightness(int clicks);
+void rotaryDisplayTask(void*){
+ Adafruit_GC9A01A lcd(ReportHardware::LCD_CS,ReportHardware::LCD_DC,ReportHardware::LCD_MOSI,ReportHardware::LCD_SCK,ReportHardware::LCD_RST);
+ lcd.begin();lcd.setRotation(0);lcd.setTextWrap(false);
+ WhiteUI::Renderer renderer;renderer.boot(lcd);
+ WhiteUI::Model copy;uint32_t start=millis();bool seen=false;
+ for(;;){
+  if(xQueueReceive(displayQueue,&copy,pdMS_TO_TICKS(100))==pdTRUE)seen=true;
+  uint32_t now=millis();copy.tick(now);
+  // A stalled producer must not leave a stale confirmed screen visible.
+  if(seen&&(uint32_t(now-start)>=900u||copy.current.state==WhiteUI::State::Unavailable))renderer.draw(lcd,copy,now);
+  vTaskDelay(pdMS_TO_TICKS(10));
+ }
+}
+void rotarySave(uint32_t now){
+ if(!rotaryModel.saveRequested)return;
+ rotaryModel.saveRequested=false;uint8_t b[WhiteUI::Settings::Size]={};rotaryModel.settings.encode(b);
+ if(rotarySaved&&!memcmp(b,rotaryPersisted,sizeof(b))){rotaryModel.message("ALREADY SAVED",now);return;}
+ if(rotaryWriteSeen&&uint32_t(now-rotaryWriteAt)<2000u){rotaryModel.message("SAVE LATER",now);return;}
+ rotaryWriteSeen=true;rotaryWriteAt=now;
+ if(rotaryStorage&&rotaryPrefs.putBytes("settings",b,sizeof(b))==sizeof(b)){memcpy(rotaryPersisted,b,sizeof(b));rotarySaved=true;rotaryModel.message("SETTINGS SAVED",now);}
+ else rotaryModel.message("SAVE FAILED",now);
+}
+#endif
+
+bool whiteUiCommand(const char* s) {
+
+    if (strncmp(s,"ui ",3)!=0) return false;
+
+    using A=WhiteUI::Action;
+
+    const char* c=s+3;
+
+    WhiteUI::Request r={A::Home,0};
+
+    if (!strcmp(c,"next")) r.action=A::Next;
+    else if (!strcmp(c,"prev")) r.action=A::Previous;
+    else if (!strcmp(c,"home")) r.action=A::Home;
+    else if (!strcmp(c,"white")) r.action=A::White;
+    else if (!strcmp(c,"dark")) r.action=A::Dark;
+    else if (!strcmp(c,"contrast")) r.action=A::Contrast;
+    else if (!strcmp(c,"large")) r.action=A::Large;
+    else if (!strcmp(c,"auto")) r.action=A::AutoHome;
+    else if (!strcmp(c,"idle")) r.action=A::Idle;
+    else if (!strcmp(c,"wake")) r.action=A::Wake;
+    else if (!strcmp(c,"save")) r.action=A::Save;
+    else if (!strcmp(c,"reset")) r.action=A::Reset;
+    else if (!strcmp(c,"clearstats")) r.action=A::ClearStats;
+
+    else if (
+        strlen(c)==5 &&
+        !strncmp(c,"fav ",4) &&
+        c[4]>='1' && c[4]<='3'
+    ) {
+
+        r.action=A::Favorite;
+        r.argument=uint8_t(c[4]-'1');
+
+    } else if (
+        strlen(c)==9 &&
+        !strncmp(c,"capture ",8) &&
+        c[8]>='1' && c[8]<='3'
+    ) {
+
+        r.action=A::Capture;
+        r.argument=uint8_t(c[8]-'1');
+
+    } else if (!strncmp(c,"page ",5)) {
+
+        const char* names[]={
+            "light","environment","trend","control",
+            "suggestion","network","sensor",
+            "accessibility","favorites","activity",
+            "performance","system","guide"
+        };
+
+        bool found=false;
+
+        for (unsigned i=0;
+             i<unsigned(WhiteUI::Page::Count);
+             ++i) {
+
+            if (!strcmp(c+5,names[i])) {
+
+                r.action=A::Select;
+                r.argument=uint8_t(i);
+
+                found=true;
+                break;
+            }
+        }
+
+        if (!found) {
+            Serial.println("INVALID UI PAGE");
+            return true;
+        }
+
+    } else {
+
+        Serial.println(
+            "UI: next prev home white dark contrast "
+            "large auto idle wake save reset "
+            "fav 1..3 capture 1..3 clearstats "
+            "page <name>"
+        );
+
+        return true;
+    }
+
+    if (!displayQueue || !uiQueue ||
+        xQueueSend(uiQueue,&r,0)!=pdTRUE) {
+
+        Serial.println("UI REQUEST NOT QUEUED");
+
+    } else {
+
+        Serial.println("UI REQUEST QUEUED");
+    }
+
+    return true;
+}
+
+void displayTask(void*) {
+
+    Adafruit_GC9A01A lcd(
+        ReportHardware::LCD_CS,
+        ReportHardware::LCD_DC,
+        ReportHardware::LCD_MOSI,
+        ReportHardware::LCD_SCK,
+        ReportHardware::LCD_RST
+    );
+
+    lcd.begin();
+    lcd.setRotation(0);
+    lcd.setTextWrap(false);
+
+    WhiteUI::Model model;
+    WhiteUI::Renderer renderer;
+
+    const uint32_t bootAt=millis();
+
+    renderer.boot(lcd);
+
+    bool bootVisible=true;
+
+    Preferences prefs;
+
+    bool storage=prefs.begin("ad-white",false);
+
+    uint8_t persisted[WhiteUI::Settings::Size]={};
+
+    bool saved=false;
+
+    if (storage &&
+        prefs.getBytesLength("settings")
+        == sizeof(persisted)) {
+
+        if (prefs.getBytes(
+                "settings",persisted,
+                sizeof(persisted)
+            )==sizeof(persisted)) {
+
+            saved=model.settings.decode(
+                persisted,sizeof(persisted)
+            );
+        }
+    }
+
+    bool writeSeen=false;
+    uint32_t lastWrite=0;
+
+    model.lastInput=millis();
+
+    DisplaySnapshot next;
+
+    for (;;) {
+
+        const bool got=
+            xQueueReceive(
+                displayQueue,&next,
+                pdMS_TO_TICKS(100)
+            )==pdTRUE;
+
+        const uint32_t now=millis();
+
+        model.tick(now);
+
+        if (got) model.update(next,now);
+
+        WhiteUI::Request request;
+
+        for (int i=0;i<4 && uiQueue;++i) {
+
+            if (xQueueReceive(
+                    uiQueue,&request,0
+                )!=pdTRUE) {
+
+                break;
+            }
+
+            model.action(request,now);
+        }
+
+        // Explicit and rate-limited flash writes.
+        if (model.saveRequested) {
+
+            model.saveRequested=false;
+
+            uint8_t bytes[WhiteUI::Settings::Size]={};
+
+            model.settings.encode(bytes);
+
+            if (saved &&
+                !memcmp(bytes,persisted,sizeof(bytes))) {
+
+                model.message("ALREADY SAVED",now);
+
+            } else if (
+                writeSeen &&
+                uint32_t(now-lastWrite)<2000u
+            ) {
+
+                model.message("SAVE LATER",now);
+
+            } else if (!storage) {
+
+                model.message("SAVE FAILED",now);
+
+            } else {
+
+                writeSeen=true;
+                lastWrite=now;
+
+                if (prefs.putBytes(
+                        "settings",bytes,sizeof(bytes)
+                    )==sizeof(bytes)) {
+
+                    memcpy(persisted,bytes,sizeof(bytes));
+
+                    saved=true;
+
+                    model.message("SETTINGS SAVED",now);
+
+                } else {
+
+                    model.message("SAVE FAILED",now);
+                }
+            }
+        }
+
+        // No blocking boot animation.
+        // Pending or unavailable snapshots take priority.
+        if (bootVisible) {
+
+            bool important=
+                model.seen &&
+                (model.current.state==
+                    WhiteUI::State::Unavailable ||
+                 model.current.state==
+                    WhiteUI::State::Pending);
+
+            if (important ||
+                uint32_t(now-bootAt)>=900u) {
+
+                bootVisible=false;
+            }
+        }
+
+        if (!bootVisible) {
+            const uint32_t drawNow = millis();
+
+            model.tick(drawNow);
+
+            renderer.draw(lcd,model,drawNow);
+        }
+
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+}
+
+void serviceDisplay() {
+
+    if (!displayQueue) return;
+
+    static uint32_t last=0;
+
+    const uint32_t now=millis();
+
+    if (uint32_t(now-last)<200u) return;
+
+    last=now;
+
+    DisplaySnapshot s;
+
+    s.timestamped = true;
+    s.producedAt = now;
+
+    s.recommendationEnabled =
+        AMBIENT_RECOMMENDATION_ENABLED;
+
+    const auto state=interfaceState(
+        simulated,ready(),pending,
+        queryPending,dial.value,actual
+    );
+
+    switch (state) {
+
+    case InterfaceState::Confirmed:
+        s.state=WhiteUI::State::Confirmed;
+        break;
+
+    case InterfaceState::Pending:
+        s.state=WhiteUI::State::Pending;
+        break;
+
+    case InterfaceState::Simulation:
+        s.state=WhiteUI::State::Simulation;
+        break;
+
+    default:
+        s.state=WhiteUI::State::Unavailable;
+        break;
+    }
+
+    s.desired=dial.value;
+
+    s.actual=(actualKnown||simulated)
+        ? actual : -1;
+
+    s.step=dial.step;
+
+    s.recommendation=ambient.suggested(
+        now,
+        AMBIENT_RECOMMENDATION_ENABLED,
+        AMBIENT_DARK_THRESHOLD,
+        AMBIENT_LOW_IS_DARK
+    );
+
+    // Display-only freshness guard.
+    const uint32_t age=now-ambient.received;
+
+    s.ambientValid=
+        !simulated &&
+        online && synced &&
+        ambient.valid &&
+        ambient.seen &&
+        WhiteUI::adcOK(ambient.raw) &&
+        ambient.ageAtSend<=1000u &&
+        age<=2500u-ambient.ageAtSend;
+
+    if (s.ambientValid) {
+
+        s.raw=ambient.raw;
+        s.sampleId=ambient.sampled;
+
+        s.ambientAgeAtProduction =
+            age + ambient.ageAtSend;
+
+        s.classified=
+            AMBIENT_RECOMMENDATION_ENABLED;
+
+        s.dark=
+            AMBIENT_LOW_IS_DARK
+            ? ambient.raw<AMBIENT_DARK_THRESHOLD
+            : ambient.raw>=AMBIENT_DARK_THRESHOLD;
+
+    } else {
+
+        s.recommendation=0;
+    }
+
+    snprintf(
+        s.sensor,sizeof(s.sensor),"%s",
+        ReportHardware::healthName(sensorHealth)
+    );
+
+    snprintf(
+        s.boot,sizeof(s.boot),"%s",
+        receiverBoot
+    );
+
+#if DIAL_ROTARY_ONLY
+    rotaryModel.tick(now);rotaryModel.update(s,now);
+    xQueueOverwrite(displayQueue,&rotaryModel);
+#else
+    xQueueOverwrite(displayQueue,&s);
+#endif
+}
+
+#endif
+void printInterface(){
+ auto state=interfaceState(simulated,ready(),pending,queryPending,dial.value,actual);
+ int recommendation=ambient.suggested(millis(),AMBIENT_RECOMMENDATION_ENABLED,AMBIENT_DARK_THRESHOLD,AMBIENT_LOW_IS_DARK);
+ Serial.printf("UI state=%s target=light desired=%d last_applied=%d profile_step=%d recommendation=%d sensor=%s\n",interfaceStateName(state),dial.value,(actualKnown||simulated)?actual:-1,dial.step,recommendation,ReportHardware::healthName(sensorHealth));
+}
+bool sendRequest(const char* topic,uint32_t id,int value,const char* cue="endpoint"){
+ StaticJsonDocument<192> doc;doc["seq"]=id;doc["source"]=source;
+ if(value>=0){doc["value"]=value;if(!simulated)doc["boot"]=receiverBoot;}
+ if(!strcmp(topic,FEEDBACK_TOPIC))doc["event"]=cue;
+ char out[192];size_t n=serializeJson(doc,out,sizeof(out));
+ Serial.printf("%s %s %s\n",simulated?"SIM_TX":"TX",topic,out);
+ return !doc.overflowed() && n<sizeof(out) && (simulated||mqtt.publish(topic,reinterpret_cast<const uint8_t*>(out),n,false));
+}
+void dispatch(){
+ if(!ready()||pending||queryPending)return;
+ if(dial.value==actual){
+  if(endpointQueued==actual){endpointQueued=-1;if(!sendRequest(FEEDBACK_TOPIC,++seq,actual))feedback("ENDPOINT_TX_FAILED");}
+  else endpointQueued=-1;
+  return;
+ }
+ if(!simulated&&sentSet&&uint32_t(millis()-lastSetTx)<40u)return;
+ lastSetTx=millis();sentSet=true;
+ pendingSeq=++seq;inFlight=dial.value;pending=true;sentAt=millis();
+ if(!sendRequest(SET,pendingSeq,inFlight)){invalidate("PUBLISH_FAILED");return;}
+ if(simulated){actual=inFlight;pending=false;feedback("SIM_APPLIED");Serial.printf("actual=%d\n",actual);}
+}
+void query(){
+ querySeq=++seq;queryPending=true;queryAt=lastQuery=millis();
+ if(!sendRequest(QUERY,querySeq,-1)){invalidate("QUERY_FAILED");lastQuery=millis();}
+}
+void onMessage(char* topic,byte* data,unsigned len){
+ if(!strcmp(topic,AVAIL)){
+  bool next=len==6&&!memcmp(data,"online",6);
+  if(!next){online=false;invalidate("RECEIVER_OFFLINE");}
+  else if(!online){online=true;invalidate("RECEIVER_ONLINE_SYNC_REQUIRED");}
+  return;
+ }
+ if(len==0||len>512||!singleJsonObject(reinterpret_cast<const char*>(data),len))return;
+ StaticJsonDocument<768> doc;
+ if(deserializeJson(doc,data,len)||!doc.is<JsonObject>())return;
+ if(!strcmp(topic,AMBIENT_TOPIC)){
+  const char* token=doc["boot"].as<const char*>();
+  if(online&&synced&&token&&doc["boot"].as<JsonString>().size()==8&&!strcmp(token,receiverBoot)&&
+     doc["raw"].is<int>()&&!doc["raw"].is<bool>()&&doc["uptime_ms"].is<uint32_t>()&&!doc["uptime_ms"].is<bool>()&&
+     doc["age_ms"].is<uint32_t>()&&!doc["age_ms"].is<bool>()){
+   ambient.observe(doc["raw"].as<int>(),millis(),doc["uptime_ms"].as<uint32_t>(),doc["age_ms"].as<uint32_t>());
+  }
+  return;
+ }
+ const char* status=doc["status"]|"";const char* who=doc["request_source"]|"";
+ if(doc["status"].as<JsonString>().size()!=strlen(status)||doc["request_source"].as<JsonString>().size()!=strlen(who))return;
+ if(!doc["seq"].is<uint32_t>()||doc["seq"].is<bool>())return;
+ bool identity=!strcmp(who,source);
+ uint32_t id=doc["seq"].as<uint32_t>();
+ if(!strcmp(topic,ERROR_TOPIC)){
+  if(identity&&!strcmp(status,"rejected")&&((pending&&id==pendingSeq)||(queryPending&&id==querySeq)))invalidate("REJECTED_SYNC_REQUIRED");
+  return;
+ }
+ if(!validIdentityText(who,doc["request_source"].as<JsonString>().size()))return;
+ if(doc["source"].as<JsonString>().size()!=5||strcmp(doc["source"]|"","light")||!doc["value"].is<int>()||doc["value"].is<bool>())return;
+ int v=doc["value"].as<int>();if(v<0||v>100||!doc["duty"].is<int>()||doc["duty"].is<bool>()||doc["duty"].as<int>()!=(v*255+50)/100)return;
+ const char* boot=doc["boot"].as<const char*>();
+ if(!validBootText(boot,doc["boot"].as<JsonString>().size())||!doc["revision"].is<uint32_t>()||doc["revision"].is<bool>())return;
+ uint32_t revision=doc["revision"].as<uint32_t>();
+ if(!strcmp(topic,SYNC)){
+  if(!online||!queryPending||!identity||id!=querySeq||strcmp(status,"synced"))return;
+  if(uint32_t(millis()-queryAt)>=2500){invalidate("LATE_SYNC");return;}
+  const char* appliedSource=doc["applied_source"].as<const char*>();
+  if(!validIdentityText(appliedSource,doc["applied_source"].as<JsonString>().size())||!doc["applied_seq"].is<uint32_t>()||doc["applied_seq"].is<bool>())return;
+  const uint32_t appliedSeq=doc["applied_seq"].as<uint32_t>();
+  bool sameBoot=synced&&!strcmp(receiverBoot,boot);
+  if(sameBoot&&!consistentAppliedSync(revision,receiverRevision,v,actual,appliedSeq,receiverAppliedSeq,appliedSource,receiverAppliedSource)){invalidate("STALE_SYNC");return;}
+  // Healthy refresh: preserve partial travel and buffered desired value if actual unchanged.
+  dial.observe(actual,v,sameBoot);
+  if(!sameBoot){ambient.clear();previewRecommendation=0;}
+  if(!sameBoot||v!=actual)endpointQueued=-1;
+  queryPending=false;actual=v;actualKnown=true;synced=true;lastFresh=millis();
+  snprintf(receiverBoot,sizeof(receiverBoot),"%s",boot);receiverRevision=revision;
+  snprintf(receiverAppliedSource,sizeof(receiverAppliedSource),"%s",appliedSource);receiverAppliedSeq=appliedSeq;
+  feedback("SYNCED");Serial.printf("actual=%d\n",actual);return;
+ }
+ if(strcmp(topic,STATE)||strcmp(status,"applied")||!synced||!online)return;
+ if(strcmp(receiverBoot,boot)){invalidate("RECEIVER_REBOOT_SYNC_REQUIRED");return;}
+ const auto order=revisionOrder(revision,receiverRevision);
+ if(order==RevisionOrder::Same){
+  // Same revision must identify the same applied command, not merely the same value.
+  if(!consistentAppliedSync(revision,receiverRevision,v,actual,id,receiverAppliedSeq,who,receiverAppliedSource))invalidate("STALE_SYNC");
+  return;
+ }
+ if(order!=RevisionOrder::Newer)return;
+ receiverRevision=revision;
+ snprintf(receiverAppliedSource,sizeof(receiverAppliedSource),"%s",who);receiverAppliedSeq=id;
+ // STATE may be retained; only a matching query refreshes liveness.
+
+ if(pending){
+  if(identity&&id==pendingSeq){
+   if(uint32_t(millis()-sentAt)>=2500){invalidate("LATE_ACK");return;}
+   if(v!=inFlight){invalidate("ACK_VALUE_MISMATCH");return;}
+   actual=v;pending=false;feedback("ACK_APPLIED");Serial.printf("ACK_RTT seq=%lu ms=%lu\n",(unsigned long)id,(unsigned long)uint32_t(millis()-sentAt));Serial.printf("actual=%d seq=%lu\n",v,(unsigned long)id);
+  }
+  else { invalidate("CONCURRENT_STATE_SYNC_REQUIRED"); }
+  // Another request changed state; do not continue from an uncertain base.
+  return;
+ }
+ if(v!=actual){actual=v;dial.sync(v);endpointQueued=-1;Serial.printf("EXTERNAL_STATE actual=%d\n",v);}
+}
+void network(){
+ if(simulated||!usable)return;
+ uint32_t now=millis();
+ if(WiFi.status()!=WL_CONNECTED){transport.stop();disconnected();if(now-lastWifi>=10000){lastWifi=now;WiFi.reconnect();}return;}
+ if(!mqtt.connected()){
+  disconnected();if(now-lastMqtt<3000)return;lastMqtt=now;
+  bool ok=MQTT_USER[0]?mqtt.connect(clientId,MQTT_USER,MQTT_PASSWORD):mqtt.connect(clientId);
+  if(ok){if(!mqtt.subscribe(STATE,0)||!mqtt.subscribe(AVAIL,0)||!mqtt.subscribe(ERROR_TOPIC,0)||!mqtt.subscribe(SYNC,0)||!mqtt.subscribe(AMBIENT_TOPIC,0)){transport.stop();feedback("SUBSCRIBE_FAILED");return;}}
+  else {Serial.printf("MQTT state=%d\n",mqtt.state());return;}
+ }
+ if(!mqtt.loop()){transport.stop();disconnected();return;}
+ now=millis();
+ if(pending&&now-sentAt>=2500)invalidate("ACK_TIMEOUT_SYNC_REQUIRED");
+ if(queryPending&&now-queryAt>=2500)invalidate("SYNC_TIMEOUT");
+ // Routine verification does NOT clear angle accumulation. New commands wait for its response.
+ if(online&&!pending&&!queryPending&&now-lastQuery>=1000&&(!synced||now-lastFresh>=10000))query();
+ // Dispatch after consuming sensor samples in loop().
+}
+void rotateBrightness(int clicks){
+ if(!ready()){feedback("NOT_READY");return;}if(!clicks)return;
+ int next=dial.move(clicks);
+ if(next==dial.value){feedback("ENDPOINT");endpointQueued=next;return;}
+ endpointQueued=-1;dial.value=next;
+ if((next==100&&dial.residual>0)||(next==0&&dial.residual<0))dial.residual=0;
+ feedback("VALUE_CHANGED");
+ if(pending)feedback("QUEUED_LATEST");
+}
+#if DIAL_ROTARY_ONLY
+void applyRotary(RotaryUI::Result result){
+ using I=RotaryUI::Intent;
+ if(result.kind==I::None)return;
+ if(result.kind==I::Sync){if(!simulated)invalidate("DIAL_SYNC");return;}
+ if(!ready()||!displayQueue||sensorHealth!=ReportHardware::SensorHealth::Healthy)return;
+ const bool confirmed=!pending&&!queryPending&&dial.value==actual&&(actualKnown||simulated);
+ if(result.kind==I::Brightness){rotateBrightness(result.value);}
+ else if(confirmed&&result.kind==I::Preset&&WhiteUI::percentOK(result.value)){endpointQueued=-1;dial.sync(result.value);rotaryModel.message("PRESET REQUEST",millis());}
+ else if(confirmed&&(result.kind==I::Step||result.kind==I::SuggestedStep)){
+  if(result.kind==I::SuggestedStep&&ambient.suggested(millis(),AMBIENT_RECOMMENDATION_ENABLED,AMBIENT_DARK_THRESHOLD,AMBIENT_LOW_IS_DARK)!=result.value){rotaryModel.message("NO FRESH SUGGESTION",millis());return;}
+  endpointQueued=-1;dial.profile(result.value);rotaryModel.message("STEP APPLIED",millis());
+ }
+ else if(confirmed&&result.kind==I::Readback){if(simulated)feedback("SIM_READBACK");else if(!sendRequest(FEEDBACK_TOPIC,++seq,actual,"confirm"))invalidate("READBACK_FAILED");else rotaryModel.message("READBACK REQUEST",millis());}
+}
+void serviceRotary(){
+ uint32_t now=millis();bool healthy=sensorHealth==ReportHardware::SensorHealth::Healthy;
+ rotaryModel.tick(now);
+ bool allowed=displayQueue&&ready()&&healthy;
+ bool confirmed=allowed&&!pending&&!queryPending&&dial.value==actual&&(actualKnown||simulated);
+ applyRotary(rotary.tick(rotaryModel,now,allowed,confirmed));rotarySave(now);
+}
+void serviceRotaryMatrix(){
+ uint32_t now=millis();bool healthy=sensorHealth==ReportHardware::SensorHealth::Healthy;
+ // Context is best-effort, expires at receiver; never mutates brightness.
+ static uint32_t last=0;static int previous=0;
+ auto mx=rotary.matrix(rotaryModel,now,healthy);
+ if(pending||queryPending||dial.value!=actual)mx={11,100};
+ int code=RotaryWire::encode(mx.mode,mx.value);
+ if(!simulated&&ready()&&!queryPending&&uint32_t(now-last)>=150u&&(code!=previous||uint32_t(now-last)>=500u)){
+  StaticJsonDocument<256> d;d["seq"]=++seq;d["source"]=source;d["boot"]=receiverBoot;d["value"]=mx.mode*101+mx.value;d["event"]="matrix";
+  char out[256];size_t n=serializeJson(d,out,sizeof(out));last=now;
+  if(!d.overflowed()&&n<sizeof(out)&&mqtt.publish(FEEDBACK_TOPIC,reinterpret_cast<const uint8_t*>(out),n,false))previous=code;
+ }
+}
+#endif
+void rotate(int clicks){
+#if DIAL_ROTARY_ONLY
+ applyRotary(rotary.turn(rotaryModel,clicks,millis(),displayQueue&&ready()&&sensorHealth==ReportHardware::SensorHealth::Healthy));
+#else
+ rotateBrightness(clicks);
+#endif
+}
+#if DIAL_AS5600
+// Read-only register access: no sensor configuration/OTP writes, no motor pins.
+AngleInput angleInput;
+#if DIAL_ROTARY_ONLY
+DialLogic rotaryAngle; RotaryUI::MotionGuard rotaryMotion; bool previousBrightness=false;
+#endif
+bool sensorHealthy=false;
+uint32_t lastDiagnostic=0;
+struct Sample {uint16_t raw;uint8_t status;bool ok;uint32_t at,number;ReportHardware::SensorHealth health;};
+QueueHandle_t samples=nullptr;
+SampleGuard sampleGuard;
+uint16_t latestRaw=0; uint8_t latestStatus=0;
+constexpr uint8_t AS5600_ADDR=ReportHardware::ANGLE_ADDRESS;
+bool readRegister(uint8_t reg,uint8_t *out,size_t count){
+ Wire.beginTransmission(AS5600_ADDR);
+ if(Wire.write(reg)!=1){Wire.endTransmission(true);return false;}
+ if(Wire.endTransmission(false)!=0)return false;
+ if(Wire.requestFrom(AS5600_ADDR,count,true)!=count){while(Wire.available())Wire.read();return false;}
+ for(size_t i=0;i<count;++i){int b=Wire.read();if(b<0)return false;out[i]=(uint8_t)b;}
+ return true;
+}
+// I2C is owned exclusively by this task. A bounded mailbox prevents old samples
+// from being replayed after a blocking MQTT connection attempt.
+void sensorTask(void*){
+ bool wireReady=false;uint32_t lastTry=millis()-1000u,number=0;
+ for(;;){
+  uint32_t now=millis();
+  if(!wireReady && uint32_t(now-lastTry)>=1000u){
+   lastTry=now;wireReady=Wire.begin(ANGLE_SDA,ANGLE_SCL,100000u);
+   if(wireReady)Wire.setTimeOut(20);
+  }
+  Sample sample={0,0,false,now,++number,ReportHardware::SensorHealth::ReadFailed};uint8_t bytes[2]={};
+  if(wireReady&&readRegister(ReportHardware::STATUS_REGISTER,&sample.status,1)){
+   sample.health=ReportHardware::magnetHealth(sample.status);
+   if(sample.health==ReportHardware::SensorHealth::Healthy){
+    sample.ok=readRegister(ReportHardware::RAW_REGISTER,bytes,2)&&decodeAngle(sample.status,bytes[0],bytes[1],sample.raw);
+    if(!sample.ok)sample.health=ReportHardware::SensorHealth::ReadFailed;
+   }
+  }
+  sample.at=millis();xQueueOverwrite(samples,&sample);
+  vTaskDelay(pdMS_TO_TICKS(ANGLE_INTERVAL_MS));
+ }
+}
+void discardMotion(){angleInput.reset(dial);dial.value=pending?inFlight:actual;endpointQueued=-1;
+#if DIAL_ROTARY_ONLY
+ rotary.cancel();angleInput.reset(rotaryAngle);rotaryMotion.clear();
+#endif
+}
+void serviceSensor(){
+ if(!samples)return;
+ Sample sample;
+ uint32_t now=millis();
+ if(xQueueReceive(samples,&sample,0)!=pdTRUE){
+  if(sensorHealthy&&sampleGuard.expired(now)){sensorHealthy=false;sensorHealth=ReportHardware::SensorHealth::Stale;discardMotion();feedback("SENSOR_SAMPLE_TIMEOUT");}
+  return;
+ }
+ now=millis();latestStatus=sample.status;
+ sensorHealth=uint32_t(now-sample.at)>100u?ReportHardware::SensorHealth::Stale:sample.health;
+ if(!sampleGuard.observe(sample.number,sample.at,now)){discardMotion();feedback("SAMPLE_GAP_REBASE");}
+ if(!sample.ok || uint32_t(now-sample.at)>100u){
+  if(sensorHealthy)feedback("SENSOR_LOST");sensorHealthy=false;discardMotion();
+ }else{
+  latestRaw=sample.raw;
+  if(!sensorHealthy){feedback("SENSOR_READY");angleInput.reset(dial);}
+  sensorHealthy=true;
+  int clicks=0;
+#if DIAL_ROTARY_ONLY
+  bool bright=rotary.brightnessMode();
+  if(bright!=previousBrightness){angleInput.reset(rotaryAngle);previousBrightness=bright;}
+  rotaryAngle.value=50;rotaryAngle.step=bright?dial.step:10;
+  if(!angleInput.update(rotaryAngle,sample.raw,sample.at,ready()&&displayQueue,ANGLE_REVERSED,clicks)){rotary.cancel();rotaryMotion.clear();}
+  else {
+   if(rotaryMotion.moved(sample.raw))rotary.motion(rotaryModel,now);
+   if(clicks)rotate(clicks);
+  }
+#else
+  if(angleInput.update(dial,sample.raw,sample.at,ready(),ANGLE_REVERSED,clicks)&&clicks)rotate(clicks);
+#endif
+ }
+ if(uint32_t(now-lastDiagnostic)>=1000u){
+  lastDiagnostic=now;
+  Serial.printf("AS5600 ok=%d status=0x%02X raw=%u angle=%.2f actual=%d desired=%d\n",sensorHealthy,(unsigned)latestStatus,(unsigned)latestRaw,latestRaw*360.0/ReportHardware::ANGLE_COUNTS,actual,dial.value);
+  Serial.printf("SENSOR_HEALTH %s\n",ReportHardware::healthName(sensorHealth));
+ }
+}
+#endif
+void command(const char* s){
+#if DIAL_ROTARY_ONLY
+ if(strcmp(s,"?")!=0){feedback("ROTARY_ONLY");return;}
+#endif
+#if DIAL_LCD
+ if(whiteUiCommand(s))return;
+#endif
+
+ if(!strcmp(s,"+")){rotate(1);return;}if(!strcmp(s,"-")){rotate(-1);return;}
+ if(!strcmp(s,"continuous")||!strcmp(s,"profile10")||!strcmp(s,"profile25")){
+  if(!ready()||pending||queryPending||dial.value!=actual){feedback("WAIT_ACK");return;}
+  endpointQueued=-1;dial.profile(!strcmp(s,"continuous")?1:!strcmp(s,"profile10")?10:25);Serial.printf("PROFILE step=%d\n",dial.step);return;
+ }
+ if(!strcmp(s,"recommend")){previewAt=millis();previewRecommendation=ambient.suggested(previewAt,AMBIENT_RECOMMENDATION_ENABLED,AMBIENT_DARK_THRESHOLD,AMBIENT_LOW_IS_DARK);printInterface();return;}
+ if(!strcmp(s,"accept")){
+  int proposed=ambient.suggested(millis(),AMBIENT_RECOMMENDATION_ENABLED,AMBIENT_DARK_THRESHOLD,AMBIENT_LOW_IS_DARK);
+  if(!ready()||pending||queryPending||dial.value!=actual){feedback("WAIT_FOR_CONFIRMED_STATE");return;}
+  if(!proposed||proposed!=previewRecommendation||uint32_t(millis()-previewAt)>3000u){previewRecommendation=0;feedback("NO_FRESH_RECOMMENDATION");return;}
+  previewRecommendation=0;
+  endpointQueued=-1;dial.profile(proposed);feedback("PROFILE_ACCEPTED");printInterface();return;
+ }
+ if(!strcmp(s,"?")){printInterface();Serial.printf("mode=%s ready=%d actual=%d desired=%d pending=%d step=%d source=%s\n",simulated?"SIM":"MQTT",ready(),actual,dial.value,pending,dial.step,source);return;}
+ if(!strcmp(s,"confirm")){
+  if(!ready()||pending||queryPending||dial.value!=actual){feedback("WAIT_FOR_CONFIRMED_STATE");return;}
+  if(simulated){Serial.printf("SIM_CONFIRM value=%d (no remote audio)\n",actual);return;}
+  if(sendRequest(FEEDBACK_TOPIC,++seq,actual,"confirm"))Serial.println("CONFIRM_REQUEST_SENT (audio delivery unverified)");
+  else invalidate("PUBLISH_FAILED");
+  return;
+ }
+ if(!strcmp(s,"sync")){if(!simulated)invalidate("MANUAL_SYNC");return;}
+ if(!strncmp(s,"angle ",6)){
+#if DIAL_AS5600
+  feedback("SERIAL_ANGLE_DISABLED_IN_SENSOR_MODE");return;
+#endif
+  if(!ready()){feedback("NOT_READY");return;}
+  char* end=nullptr;double a=strtod(s+6,&end);int clicks=0;
+  if(end==s+6||*end||!dial.angle(a,clicks)){dial.initialized=false;dial.residual=0;dial.endpointResidual=0;feedback("INVALID_ANGLE");return;}
+  rotate(clicks);return;
+ }
+ char* end=nullptr;errno=0;long v=strtol(s,&end,10);
+ if(end!=s&&!*end&&!errno&&v>=0&&v<=100){
+  if(!ready()){feedback("NOT_READY");return;}
+  endpointQueued=-1;dial.sync((int)v);if(pending)feedback("QUEUED_LATEST");return;
+ }
+ feedback("INVALID_COMMAND");
+}
+void serialInput(){
+ for(unsigned i=0;i<128&&Serial.available();++i){
+  auto result=serialFrame.feed((char)Serial.read());
+  if(result==SerialFrame<80>::Rejected)feedback("LINE_TOO_LONG_OR_INVALID");
+  else if(result==SerialFrame<80>::Complete)command(serialFrame.line);
+ }
+}
+void setup(){
+ Serial.begin(115200);
+ snprintf(source,sizeof(source),"dial_%08lx",(unsigned long)esp_random());
+ snprintf(clientId,sizeof(clientId),"%s",source);seq=esp_random();
+ Serial.printf("Motor-free sender %s\n",simulated?"USB simulation":"MQTT");
+ if(!simulated){
+  WiFi.mode(WIFI_STA);WiFi.begin(WIFI_SSID,WIFI_PASSWORD);
+  mqtt.setServer(MQTT_HOST,MQTT_PORT);mqtt.setCallback(onMessage);mqtt.setSocketTimeout(2);mqtt.setKeepAlive(15);usable=mqtt.setBufferSize(768);
+  if(!usable)feedback("MQTT_BUFFER_FAILED");
+ }
+#if DIAL_AS5600
+ Serial.println("AS5600 sensor-only mode; motor output is NOT implemented");
+ samples=xQueueCreate(1,sizeof(Sample));
+ if(!samples||xTaskCreate(sensorTask,"angle",4096,nullptr,2,nullptr)!=pdPASS){if(samples)vQueueDelete(samples);samples=nullptr;feedback("SENSOR_TASK_FAILED");}
+#endif
+ #if DIAL_LCD
+#if DIAL_ROTARY_ONLY
+ rotaryStorage=rotaryPrefs.begin("ad-white",false);
+ if(rotaryStorage&&rotaryPrefs.getBytesLength("settings")==sizeof(rotaryPersisted)&&rotaryPrefs.getBytes("settings",rotaryPersisted,sizeof(rotaryPersisted))==sizeof(rotaryPersisted))rotarySaved=rotaryModel.settings.decode(rotaryPersisted,sizeof(rotaryPersisted));
+ rotaryModel.lastInput=millis();
+ displayQueue=xQueueCreate(1,sizeof(WhiteUI::Model));
+ if(!displayQueue||xTaskCreate(rotaryDisplayTask,"display",6144,nullptr,1,nullptr)!=pdPASS){if(displayQueue)vQueueDelete(displayQueue);displayQueue=nullptr;feedback("DISPLAY_TASK_FAILED");}
+#else
+ displayQueue=xQueueCreate(1,sizeof(DisplaySnapshot));
+ uiQueue=xQueueCreate(8,sizeof(WhiteUI::Request));
+ if(!displayQueue || !uiQueue ||
+   xTaskCreate(displayTask,"display",6144,nullptr,1,nullptr)
+   !=pdPASS) {
+
+    if(displayQueue)vQueueDelete(displayQueue);
+    if(uiQueue)vQueueDelete(uiQueue);
+
+    displayQueue=nullptr;
+    uiQueue=nullptr;
+
+    feedback("DISPLAY_TASK_FAILED");
+}
+#endif
+#endif
+ Serial.println("Commands: + - continuous angle 0..359.99 0..100 ? confirm sync profile10 profile25 recommend accept");
+}
+void loop(){
+ network();serialInput();
+#if DIAL_AS5600
+ serviceSensor();
+#endif
+#if DIAL_ROTARY_ONLY
+ serviceDisplay();
+ serviceRotary();
+ dispatch();
+ serviceRotaryMatrix();
+#else
+ dispatch();
+#if DIAL_LCD
+ serviceDisplay();
+#endif
+#endif
+ delay(2);
+}
