@@ -29,3 +29,6 @@ Separate Stopwatch and Timer tabs, direct grouped control navigation, and eight 
 
 ## Hardware features candidate
 See [feature integration](../../firmware/calm-studio/AccessibleDial/feature_validation/README.md) for new paired profiles, test results and limitations. Hardware target and motor drive not qualified. The web remains a virtual laboratory.
+
+## Rotary interface restored
+The web now uses the Sender feature-profile rotary menu header for its actual input path (13 pages / 75 labels). Activity follows Light; Stopwatch and Timer are also optional independent web shortcuts sharing the same session. Browse, dwell to enter, rotate to select, dwell to apply. No physical firmware files or original gallery/media files changed from the Hardware Features Candidate. New browser and WASM tests passed; no target compilation, real hardware test or live deployment was performed. See [rotary browser regression](../../web/white-studio-minimal/tests/ROTARY_BROWSER_RESULTS.txt).

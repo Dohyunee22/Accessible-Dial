@@ -27,7 +27,7 @@ struct Ambient {int raw=1000;int suggested(uint32_t,bool enabled,int threshold,b
 int contextBand(uint32_t){return ContextServices::classify(ambientEnabled,ambient.raw,AMBIENT_DARK_THRESHOLD,true);}
 WhiteUI::Model rotaryModel;RotaryUI::Controller rotary;DialLogic dial;
 Studio::Journal studioJournal;Studio::DNA studioDNA;Studio::Sculpture studioArt;Studio::Pause studioPause;bool studioQuiet=false,studioRestoreCue=false,studioAudio=true;
-Adaptive::Focus focus;Adaptive::AmbientWatch watch;Adaptive::Alerts alerts;ContextServices::Stopwatch stopwatch;ContextServices::Preferences contextPrefs;
+Adaptive::Focus focus;uint32_t focusOriginalSpan=0;Adaptive::AmbientWatch watch;Adaptive::Alerts alerts;ContextServices::Stopwatch stopwatch;ContextServices::Preferences contextPrefs;
 Sonic::Rate navRate;bool sonicMayPlay=false;audio::Pattern audioPattern;uint32_t audioRevision=0,audioAt=0,audioLength=0;int audioPriority=0;
 void stopAudio(){audioPattern=audio::Pattern{};audioLength=0;sonicMayPlay=false;++audioRevision;}
 int quietPolicy(){return !studioAudio?4:focus.running?2:rotaryModel.blank(clockNow)?3:studioQuiet?1:0;}
@@ -91,6 +91,7 @@ void studioAction(int action,uint32_t now){
  case 12:sonicEvent(Sonic::Cue::Trout);rotaryModel.message("SIGNATURE REQUEST",now);return;
  case 13:rotary.cancel();rotaryModel.action({WhiteUI::Action::Home,0},now);rotary.target=WhiteUI::Page::Light;rotary.armed=true;rotary.at=now;rotaryModel.message("STOP TO ENTER",now);return;
  case 14:if(!studioPause.toggle(focus,now)){rotaryModel.message("NO RUNNING FOCUS",now);sonicEvent(Sonic::Cue::Warning);return;}rotaryModel.message(studioPause.paused()?"FOCUS PAUSED":"FOCUS RESUMED",now);break;
+ case 17:studioAudio=!studioAudio;if(!studioAudio)stopAudio();rotaryModel.message(studioAudio?"AUDIO ON":"AUDIO MUTED",now);break;
  case 15:case 16:{int v=echo(studioJournal.candidate(action-15),ambient.raw,contextBand(now)>=0);if(v<0){rotaryModel.message("NO FRESH COMPARISON",now);sonicEvent(Sonic::Cue::Warning);}else rotaryModel.message(action==15?"CAPSULE 1 ECHO":"CAPSULE 2 ECHO",now);return;}
  default:return;
  }
@@ -133,7 +134,7 @@ void applyRotary(RotaryUI::Result result){
    dial.sync(v);rotaryModel.message("BRIGHTNESS REQUEST",now);return;
   }
 #endif
-  if(result.kind==I::FocusStart){if(focus.start(result.value,now)){
+  if(result.kind==I::FocusStart){if(focus.running||studioPause.paused()){rotaryModel.message("FOCUS ALREADY ACTIVE",now);return;}if(focus.start(result.value,now)){focusOriginalSpan=focus.span;
 #if DIAL_STUDIO_UX
  studioPause.clear();
 #endif
@@ -294,7 +295,7 @@ void lab(int k,int v,uint32_t t){advance(t);if(k==0){bool was=link;link=v!=0;if(
 // Browser-only direct navigation, one-shot action dispatch and independent time tools.
 // These interfaces share the same state as the existing rotary controller.
 int webSelect(int p,uint32_t t){
- if(p<0||p>=13||p==9)return 0;
+ if(p<0||p>=13)return 0;
  advance(t);if(studioJournal.active)return 0;
  if(int(rotaryModel.page)!=p){stopDecorative();studioArt.stop();contextPrefs.clearPreview();}
  rotary.cancel();rotaryModel.action({Action::Select,uint8_t(p)},t);rotaryModel.message("",t);advance(t);return 1;
@@ -338,12 +339,13 @@ int webTime(int action,int minutes,uint32_t t){
  switch(action){
  case 0:if(!stopwatch.running&&stopwatch.held>=ContextServices::Stopwatch::Limit)return 0;stopwatch.toggle(t);break;
  case 1:stopwatch=ContextServices::Stopwatch{};break;
- case 2:if(focus.running||studioPause.paused()||!focus.start(minutes,t))return 0;studioPause.clear();alerts.clear(Adaptive::Alerts::FocusDone);break;
+ case 2:if(focus.running||studioPause.paused()||!focus.start(minutes,t))return 0;focusOriginalSpan=focus.span;studioPause.clear();alerts.clear(Adaptive::Alerts::FocusDone);break;
  case 3:if(!studioPause.toggle(focus,t))return 0;break;
  case 4:focus.cancel();studioPause.clear();alerts.clear(Adaptive::Alerts::FocusDone);break;
  default:return 0;
  }advance(t);return 1;
 }
+uint32_t webFocusSpan(){return focusOriginalSpan;}
 uint32_t webElapsed(){return stopwatch.elapsed(clockNow);}
 uint32_t webRemaining(){if(studioPause.paused())return studioPause.remaining;if(!focus.running)return 0;uint32_t e=clockNow-focus.started;return e>=focus.span?0:focus.span-e;}
 int webFinished(){return focus.finished;}

@@ -462,3 +462,14 @@ Separate Stopwatch and Timer, grouped control navigation, and eight live virtual
 
 Separate Stopwatch and Timer, grouped control navigation, and eight live virtual concept states. Feature candidate Sender/Receiver profiles added; see firmware/calm-studio/AccessibleDial/feature_validation/README.md. Target compile and physical tests pending. Browser simulation only.
 <!-- END-HARDWARE-FEATURES-CANDIDATE -->
+
+<!-- ROTARY-INTERFACE-RESTORED -->
+## Rotary Interface — restored
+
+- [Complete web project](web/white-studio-minimal/README.md)
+- [Rotary browser regression](web/white-studio-minimal/tests/ROTARY_BROWSER_RESULTS.txt)
+- [Hardware feature candidate](firmware/calm-studio/AccessibleDial/feature_validation/README.md)
+- [Virtual lab](https://accessible-dial-white.netlify.app/)
+
+Rotation-first browsing, dwell entry and application, Activity immediately after Light, shared Stopwatch/Timer state, and optional direct web shortcuts. Physical firmware unchanged from the hardware feature candidate; actual hardware verification pending.
+<!-- END-ROTARY-INTERFACE-RESTORED -->
