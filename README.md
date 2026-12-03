@@ -10,9 +10,9 @@
 - Rotary-only Blocks mini-game (shared C++ logic).
 - Web shortcuts enabled by default; left/right direction controls, touch drag, wheel and keyboard input.
 - Original design board and two Studio Groove films only.
-- Host and browser regression checks passed; ESP32 target builds, physical validation and active haptics remain pending.
+- Host and browser regression checks passed, including independent final verification. ESP32 target builds, physical validation and active haptics remain pending. Synchronous MQTT reconnection may temporarily delay display updates.
 
-[Latest integration](hardware-handover/) · [Web sources](web/white-studio-minimal/) · [Host checks](hardware-handover/validation/WHITE_BLOCKS_FULL_HOST_RESULTS.txt) · [Browser checks](hardware-handover/validation/WHITE_BLOCKS_WEB_BROWSER_RESULTS.txt) · [Live demo](https://accessible-dial-white.netlify.app/)
+[Latest integration](hardware-handover/) · [Web sources](web/white-studio-minimal/) · [Host checks](hardware-handover/validation/WHITE_BLOCKS_FULL_HOST_RESULTS.txt) · [Browser checks](hardware-handover/validation/WHITE_BLOCKS_WEB_BROWSER_RESULTS.txt) · [Independent final verification](hardware-handover/validation/FINAL_INDEPENDENT_VERIFICATION.txt) · [Live demo](https://accessible-dial-white.netlify.app/)
 
 Earlier sections describe historical releases.
 <!-- WHITE_BLOCKS_FINAL_END -->

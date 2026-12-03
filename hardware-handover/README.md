@@ -8,5 +8,6 @@ Hardware integration candidate, December 2026. 16 LCD pages, 89 menu labels, 15 
 - [Web core validation](validation/WHITE_BLOCKS_WEB_CORE_RESULTS.txt)
 - [Browser validation](validation/WHITE_BLOCKS_WEB_BROWSER_RESULTS.txt)
 - [Web application](web/white-studio-minimal/)
+- [Independent final verification](validation/FINAL_INDEPENDENT_VERIFICATION.txt)
 
 Host and browser tests only. ESP32 target builds, physical measurements and active haptics remain pending. The browser is an offline virtual simulation. Public package excludes internal reports and archived originals.

@@ -1,0 +1,250 @@
+Accessible Dial — White & Blocks Final / 독립 재검증
+검증 대상: AccessibleDial_Master_White_Blocks_Final.zip
+SHA-256: eb6dddb0ba16a139ab0884f95a385d09d4df1b53c08556b198eed12d66a1166d
+
+결론: 소프트웨어 호스트 및 웹 검증 통과. ESP32 실제 빌드·실물 검증은 미완료.
+원본 마스터 변경 없음. 이 기록은 새 하드웨어 빌드나 배포를 수행했다는 의미가 아님.
+
+[패키지 검사]
+PASS: 마스터 ZIP 및 중첩 ZIP CRC, 400개 파일(자체 목록 제외 399개 해시 일치).
+PASS: 이전 White & Blocks 대비 펌웨어 202개 파일 일치.
+PASS: 마스터 전체 중첩 아카이브 포함 영상 2개.
+PASS: 공개 ZIP 284개 파일, 자체 목록 제외 283개 해시 일치. PDF/DOCX/ZIP 미포함.
+PASS: 공개 웹 내부 SHA256SUMS 56개 항목 일치.
+PASS: 마스터와 공개판의 공통 파일 283개 중 281개 동일(나머지는 공개용 시작 문서 및 해시 목록).
+PASS: Netlify 배포판 5개 파일 모두 마스터의 site/와 동일.
+PASS: 배포 번들의 공개 ZIP 및 스크립트 원본 일치, bash -n 통과.
+PASS: rotary_ui.h, white_ui_core.h, white_ui_view.h, time_session.h, block_game.h 웹/펌웨어 동일.
+PASS: clang++/WASM 재빌드 후 core.wasm과 index.html 모두 원본과 동일.
+
+[한계 및 추가 확인]
+- PlatformIO 모듈/CLI 및 ESP32 도구 체인 부재. 실제 타깃 컴파일 결과 없음.
+- MQTT 재연결은 메인 루프 내 동기 호출이다. 연결 문제 시 시간 표시 및 게임 갱신 지연 가능; 실제 장치에서 측정 필요.
+- 조도 센서 및 추천 기능 기본 비활성화. 센서 및 네트워크 환경 확인 필요.
+- GC9A01 렌더러 검사는 GFX 모의 객체를 사용. 실제 LCD의 가독성 및 속도 미측정.
+- 실제 광량, 소리, 통신 응답 시간 및 반복 성공률, 능동 햅틱은 미검증. 기존 내부 보고서가 있는 마스터는 비공개 팀 전달용.
+- 공개 저장소의 실제 최신 커밋/Netlify 운영 배포는 이번 검증에 포함하지 않음.
+- 역사적 문서와 검증 결과의 13/15 페이지 및 77/87 메뉴 수치는 당시 판본 기준. 최신 활성 판본 16/89.
+
+[호스트 실제 재실행 결과]
+PASS: 77 labels; 76 physical-order host menu paths and blocked-state repetitions
+PASS: new and inherited explicit action mappings
+PASS: menu label retained across notice expiry and motion-extended dwell; one-shot execution
+PASS: storage error cannot be hidden by active menu label
+PASS: 11 real LCD View semantic projections, pending and unavailable override
+PASS: preference preview to approval stays on Suggestion and consumes only explicit second selection
+PASS: gradual ambient transition across deadband preserves established baseline
+PASS: receiver capability flags; unknown, unavailable and simulation cannot claim hardware playback
+PASS: 100000 logical observation cases, freshness wrap, no motor API and no false live-confirmed status
+PASS: actual extracted Sender dispatcher, 20 action IDs, mock ACK, audio toggle and missing-capability rejection
+PASS: static matching ACK, single pending restore, failure and matrix-priority wiring
+PASS: audio policy encode/decode, priority selection, expiry across rollover
+PASS: feature profile navigation, 10000 stopwatch rollover/resume/limit cases, preference learning and ring buffer, preset recall/capsule, note cycling
+PASS: 1500/2000/8000 ms boundaries; raw-motion and suppressed-click dwell reset; one-step navigation; uint32 wrap; 12/30 degree increments; 10,000 DNA gain checks
+PASS: 74 option labels, all 73 non-Light option dwell paths, 18 studio routes with confirmed-state gate, one-shot selection
+PASS: explicit cancel routes and storage failure prevents invisible dwell action
+PASS: legacy control, presets, scenes, readback, sync, focus, stopwatch, environment watch, local settings and read-only pages remain reachable
+PASS: 10201 profile pairs, explicit restore, one-shot ACK, wrap, timeout, mismatch, abort, undo, retained capsule on link reset
+PASS: 100000 DNA input cases; signed bounded gain, reversal, step isolation and time wrap
+PASS: eight note wire and audio patterns, sound priority, idle exit, quiet policy and preserved secret/notification
+PASS: 20000 paused/resumed timer paths across wrap, single completion after exact remaining interval
+PASS: ADC range and context echo, missing sensor/capsule guards
+PASS: semantic output through actual view projection and unavailable-state override
+PASS: extracted active Sender action functions; all 17 action IDs, mock confirmed profile restore, link loss, stale sensor, no hidden setting commit
+PASS: static matching ACK, single pending restore, failure and matrix-priority wiring
+PASS: new menu dwell paths, one-shot execution and unconfirmed denial
+PASS: independent bands, missing input, explicit preview, consume once, mismatch, timeout, wrap and reset
+PASS: 10201 preference pair cases, bounded average and isolated bands
+PASS: 40000 countdown and stopwatch transition cases, including wrap, stop, restart and saturation
+PASS: bounded static LCD notices
+PASS: context classification deadband and existing frame semantic projection
+PASS: timer limits, wrap, completion once, restart and cancel
+PASS: 200000 timer transitions across time values
+PASS: opt-in ambient deadband, distinct samples, debounce, cooldown and stale reset
+PASS: reversed polarity, wrap and invalid threshold
+PASS: bounded alerts, one shot, cooldown and expiry
+PASS: actual rotary dwell paths for focus, ambient and secret; unconfirmed blocks
+PASS: separate notification and 24-second bounded secret, priority and wire disjointness
+PASS: original exact readback patterns remain within original capacity
+PASS: disjoint wire code space and invalid values
+PASS: bounded distinct cue patterns, no unbounded music
+PASS: all 10,201 brightness transitions
+PASS: priority/preemption policy
+PASS: rate limiter across millis wrap
+PASS: duplicate decorative cue cannot replay through event cache
+PASS: rotary-only Easter egg, dwell, one-shot, confirmed state required
+PASS: all 13 pages reachable; valid contextual matrix modes and bounded intensities
+PASS: brightness, endpoint clamp, inactivity exit
+PASS: all 3 real step intents; no action on entry
+PASS: suggestion approval and missing ambient rejection
+PASS: audio, 3 themes, large, auto-home, idle, persistence request
+PASS: 3 capture/recall slots, pending-state rejection
+PASS: sync, guide readback, session reset, restore defaults
+PASS: sensor/link cancellation and pending commit rejection
+PASS: unsigned millis rollover in dwell/commit
+PASS: 1515 matrix wire combinations; no collision with audio commands
+PASS: malformed wire data and lease expiration across wrap
+PASS: owner interlock, foreign-source rejection, restart recovery and rollover
+PASS: raw motion postpones dwell; wrap and baseline handling
+PASS: 100000 deterministic randomized events, state/option/output invariants
+PASS: all 13 pages reachable; valid contextual matrix modes and bounded intensities
+PASS: brightness, endpoint clamp, inactivity exit
+PASS: all 3 real step intents; no action on entry
+PASS: suggestion approval and missing ambient rejection
+PASS: audio, 3 themes, large, auto-home, idle, persistence request
+PASS: 3 capture/recall slots, pending-state rejection
+PASS: sync, guide readback, session reset, restore defaults
+PASS: sensor/link cancellation and pending commit rejection
+PASS: unsigned millis rollover in dwell/commit
+PASS: 1515 matrix wire combinations; no collision with audio commands
+PASS: malformed wire data and lease expiration across wrap
+PASS: owner interlock, foreign-source rejection, restart recovery and rollover
+PASS: raw motion postpones dwell; wrap and baseline handling
+PASS: 100000 deterministic randomized events, state/option/output invariants
+PASS: static active-firmware integration wiring, matching wire contract and exclusive-input profile
+PASS: JSON framing 11 cases
+PASS: 101 brightness values, level metadata, boundary and duty tests
+PASS: 101 distinct audio codes, bounds, endpoint distinction, rate and wrap
+PASS: optional touch confirmation boot-held, debounce, hold, rearm and uint32 wrap
+PASS: replay identity, conflict, superseded, endpoint match, duplicate event, expiry, eviction, millis wrap
+PASS: session high-water 100000 forward+stale pairs, uint32 wrap, half-range, 16-source capacity, reset, queue copyability
+PASS: 101 logical matrix frames, bar boundaries, blank rows, invalid inputs
+PASS: strict state identity, session token, revision rollover and inconsistent equal-revision sync and applied command identity
+PASS: report pin mapping, collisions, dimensions, 256 sensor status codes
+PASS: continuous 101-value increments, full turn, wrap, reversal, endpoints and refresh
+PASS: 202 profile/value combinations, angle, endpoint, reversal, reset, coalescing and healthy refresh tests
+PASS: 4096 raw codes, 256 status bytes, wrap, reversed direction, gap/offline reset, millis wrap, full turn
+PASS: mailbox skipped samples, delayed and expired samples, sequence/time wrap, 100000 seeded continuous-angle invariants
+PASS: Lab 3 reported ADC examples and disabled-by-default recommendation
+PASS: UI states, ambient publisher age, duplicate/reordered samples, expiry, rollover and reset
+PASS: LF/CRLF, embedded CR/NUL, overflow, exact buffer limit and recovery
+PASS: LF/CRLF, embedded CR/NUL, overflow, exact buffer limit and recovery
+PASS: node_red_flow.json graph, JS, correlated sync, stale/old revision, reboot, input, state-only, offline guards, native tracking, retained replies, clock rollback, identity, equal revision conflict/recovery and missing state
+PASS: node_red_lab_dashboard.json graph, JS, correlated sync, stale/old revision, reboot, input, state-only, offline guards, native tracking, retained replies, clock rollback, identity, equal revision conflict/recovery and missing state
+PASS: session contract static checks (receiver, sender, both flows and measurement client)
+PASS: seven common MQTT topic strings, two Flow topic/retain checks, pinned core/dependencies, PWM channel separation (static checks)
+PASS: ambient session/age contract and identical serial framing (static checks)
+PASS: obsolete receiver control paths absent; opt-in touch readback only
+PASS: confirmed-value readback contract (static checks)
+PASS: sender equal-revision STATE conflict handling (static integration check)
+PASS: read-only monitor has no command or query producer
+PASS: measurement frame matching, invalid inputs, failed-trial exclusion from RTT, summary
+PASS: incomplete measurement exits nonzero
+PASS: strict non-retained rejection matching and consistent fresh-state recovery
+PASS: sync applied-command identity and same-revision consistency
+PASS: Python source syntax
+PASS: offline event log classification, simulation distinction, fault event coverage
+PASS: diagnostic fault coverage and strict event framing
+PASS: 11817 semantic UI combinations
+PASS: confirmed state
+PASS: brightness endpoints
+PASS: pending state
+PASS: unavailable state priority
+PASS: simulation distinction
+PASS: ambient presentation
+PASS: audio guide semantics
+PASS: stale state priority
+PASS: storage failure notice
+PASS: BAUHAUS UI TESTS
+PASS: pixel bounds and invalid input
+PASS: 15 valid mode commands
+PASS: 101 lighting values and power cap
+PASS: numeric display 1..100
+PASS: ambient freshness and rollover
+PASS: connectivity and recovery transitions
+PASS: direction symmetry
+PASS: Night and Standby intensity caps
+PASS: 37875 Matrix state combinations
+PASS: 225 ordered mode-pair transitions
+PASS: MATRIX EXTENDED HOST TESTS
+PASS: actual healthy sensor token
+PASS: sensor fault does not masquerade as confirmation
+PASS: upper and lower limit notices cleared
+PASS: eight actual sensor-health definitions
+PASS: producer timestamp and delayed queue rejection
+PASS: producer timestamp rollover
+PASS: ambient sample expiration after queue delay
+PASS: disabled recommendation indication
+PASS: storage failure notice priority
+PASS: endpoint notice invalidated by pending state
+PASS: sensor fault and storage fault priority
+PASS: 157560 stable presentation combinations
+PASS: known text-width budgets
+PASS: all four reproduced UI defects corrected
+PASS: STABLE UI HOST TESTS
+PASS: 3939 UI combinations
+PASS: pending, unavailable, simulation
+PASS: invalid states rejected
+PASS: stale snapshot
+PASS: ambient ring and sequence rollover
+PASS: observed analytics
+PASS: settings and 80 corruption cases
+PASS: confirmed preset capture
+PASS: uptime rollover
+PASS: auto-home and wake
+PASS: 10000 navigation operations
+PASS: WHITE EDITION CORE TESTS
+PASS: conflicting duplicate ADC rejected
+PASS: old sample rejected
+PASS: duplicate samples cannot renew TTL
+PASS: ambient age rollover
+PASS: disabled recommendation isolated
+PASS: recovery after snapshot expiry
+PASS: incorrect confirmation value rejected
+PASS: timeout and delayed response isolation
+PASS: connection loss and recovery lifecycle
+PASS: expired transient events cleared
+HARDENING REGRESSION TESTS PASSED
+PASS: complete selected host regression suite; NOT a target build or physical test
+PASS: adaptive host checks and historical regression; not ESP32 target or physical verification
+PASS: context host suite and historical regression; no target or physical verification
+PASS: 15 pages / 87 labels; real shared Timer/Stopwatch service, dwell start, 61s/long holds, link-loss local display and stop, both turn directions, burst guard, resume, completion and 99m limit, uint32 wrap
+PASS: 87 labels; 86 physical-order host menu paths and blocked-state repetitions
+PASS: new and inherited explicit action mappings
+PASS: menu label retained across notice expiry and motion-extended dwell; one-shot execution
+PASS: storage error cannot be hidden by active menu label
+PASS: 11 real LCD View semantic projections, pending and unavailable override
+PASS: preference preview to approval stays on Suggestion and consumes only explicit second selection
+PASS: gradual ambient transition across deadband preserves established baseline
+PASS: receiver capability flags; unknown, unavailable and simulation cannot claim hardware playback
+PASS: 100000 logical observation cases, freshness wrap, no motor API and no false live-confirmed status
+PASS: boot White after saved high contrast; preserves other settings
+PASS: seven tetrominoes and all 28 normalized rotations
+PASS: bounded horizontal movement, one rotation per 650ms dwell
+PASS: adjacent row removal, compaction and score
+PASS: gravity, idle exit, sensor error, result retention and quiet guard
+PASS: unsigned clock wrap
+PASS: running/result display ownership overrides idle/home and unavailable state
+PASS: 86,957 deterministic game updates across 52 sessions, bounded cells and valid piece placement
+PASS: 89 labels; 88 physical-order host menu paths and blocked-state repetitions
+PASS: new and inherited explicit action mappings
+PASS: menu label retained across notice expiry and motion-extended dwell; one-shot execution
+PASS: storage error cannot be hidden by active menu label
+PASS: 11 real LCD View semantic projections, pending and unavailable override
+PASS: preference preview to approval stays on Suggestion and consumes only explicit second selection
+PASS: gradual ambient transition across deadband preserves established baseline
+PASS: receiver capability flags; unknown, unavailable and simulation cannot claim hardware playback
+PASS: 100000 logical observation cases, freshness wrap, no motor API and no false live-confirmed status
+PASS: actual renderer header compiled against GFX API test double; bounds, incremental updates, result, theme and exit redraw
+
+[웹 재빌드 후 실제 재실행 결과]
+PASS: 16 pages, 89 menu labels from C++ controller
+PASS: rotary brightness, virtual pending/ACK, idle exit
+PASS: sensitivity, preset store/restore, scene
+PASS: capsule restore and recall via ACK
+PASS: legacy Activity start redirects to main timer; persistent countdown, stop, resume, persistent stopwatch and reset
+PASS: themes, quiet, save payload
+PASS: sculpture, semantic matrix, original 48-note melody and interruption
+PASS: mock ambient preference teach/preview/apply
+PASS: link loss and sensor failure gate
+PASS: all 88 non-Light menu routes reached using turn/dwell (including guarded/rejected actions)
+PASS: 20,000 deterministic random virtual events and pixel range
+PASS: direct actions, virtual ACK, environment deadband, preferences, presets/capsules, settings, failure guards, invalid input, stopwatch accumulation/limit, focus pause/resume/completion and link independence
+PASS: new rotary status paths; virtual matrix blank on failure; audio unavailable blocks playback and stops sculpture
+PASS: preview survives notice expiry, explicit second rotary approval changes actual virtual value only after ACK
+PASS: loss cancels preview, disabled ambient guard and notice pattern
+PASS: white boot, shared game board, directional motion, idle exit, result guard, timer mutual exclusion, sensor-loss termination, no brightness change
+
+[Chromium 실제 재실행 결과]
+PASS: Chromium default White and shortcuts, 16 sidebar pages, click/tap directions, persistent timer/stopwatch and locks, game movement and idle exit, Light ACK, three-item gallery, mobile width
+PASS: Chromium in-memory MP4: native controls, dimensions, no autoplay, playback, mutual pause, tab pause, mobile no overflow.
