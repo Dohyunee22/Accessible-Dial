@@ -577,3 +577,47 @@ Target compilation, physical verification and
 active haptic integration remain pending.
 
 <!-- PERSISTENT_TIME_END -->
+
+---
+
+<!-- PROJECT_OWNERSHIP_START -->
+
+## Contributions & Project Ownership
+
+### Project Initiator & Development Lead
+
+**[@Dohyunee22](https://github.com/Dohyunee22)**
+
+Responsible for the overall project direction,
+system architecture, interface design,
+development coordination, and software integration.
+
+### Key Contributions
+
+- Original Concept & Product Ideation
+- System Architecture & Requirements Engineering
+- Embedded Software Integration
+- IoT Communication Architecture
+- Adaptive Rotary Interface Design
+- Human–Computer Interaction (HCI)
+- Bauhaus-inspired UI/UX & Visual Identity
+- Sonic Interaction & Feedback Design
+- Web Simulation & Deployment Management
+- Software Validation & Reliability Management
+- Technical Documentation & Version Control
+- Hardware Integration Planning
+
+### Development Status
+
+| Area | Status |
+|---|---|
+| Software Integration | Completed |
+| Interactive Web Simulation | Completed |
+| Software Regression Testing | Completed |
+| Physical Hardware Integration | Pending |
+| Active Haptic Control | Pending |
+
+Additional contributors will be credited according
+to their verified technical contributions.
+
+<!-- PROJECT_OWNERSHIP_END -->
