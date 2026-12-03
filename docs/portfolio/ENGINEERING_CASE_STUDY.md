@@ -62,3 +62,11 @@ The timer and stopwatch retain display ownership during execution and retain res
 The candidate exposes 16 pages, 89 menu labels and 15 logical matrix patterns. Host and browser verification cover navigation, request/confirmation behavior, failure guards, local applications and reproducible web output. The 20,000-event deterministic test is an invariant check, not a field reliability measure.
 
 See [verification](VERIFICATION.md) and [original integration contract](../../hardware-handover/docs/HANDOFF_CONTRACT_KR.md) for evidence and remaining limitations.
+
+## Implementation details that matter during integration
+
+The input layer resets angle tracking when the sensor reading is unhealthy or a sample gap exceeds the configured window. This avoids inferring rotation through unavailable data. The interaction controller consumes navigation, dwell and edit intents rather than assigning every encoder movement to brightness. The time and game services take ownership of inputs while active and retain their result states. The game module is bounded and does not depend on GPIO or MQTT.
+
+The presentation layer translates model state into semantic views before drawing. The receiver independently handles its logical output and reports capability status. The handover observation is diagnostic only. These separations make it possible to test the same algorithms in C++ host suites and the browser without conflating virtual output with physical output.
+
+For a hardware-focused explanation, see [hardware and adaptive IoT](HARDWARE_AND_ADAPTIVE_IOT.md). The [web engineering notes](WEB_ENGINEERING.md) explain the freestanding WASM build and browser adapter.

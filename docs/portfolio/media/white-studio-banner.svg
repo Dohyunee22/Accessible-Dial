@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="850" height="274" viewBox="0 0 425 137" role="img" aria-labelledby="title">
+<title id="title">Accessible Dial — White Studio / 2026</title>
+<rect width="425" height="137" fill="#f3f0e7"/>
+<g transform="translate(19 20) scale(.63)"><circle cx="65" cy="72" r="42" stroke="#254ba3" stroke-width="15" fill="none"/><circle cx="65" cy="72" r="18" fill="#e2a719"/><rect x="65" y="22" width="64" height="15" fill="#c93424"/></g>
+<path d="M132.5 21.5V109.5" stroke="#1c1c1b" stroke-width="1"/>
+<g fill="#1c1c1b" font-family="Arial, Helvetica, sans-serif">
+<text x="157" y="47" font-size="32" font-weight="750" letter-spacing="-1.4">Accessible</text>
+<text x="157" y="78" font-size="32" font-weight="750" letter-spacing="-1.4">Dial</text>
+<text x="157" y="104.5" font-size="10" letter-spacing="2">WHITE STUDIO / 2026</text>
+</g></svg>

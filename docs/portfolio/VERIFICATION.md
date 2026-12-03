@@ -43,3 +43,15 @@ These tests load the checked-in `site/core.wasm`. They check navigation, logical
 | Active haptic integration | Independent supervised physical verification |
 
 No physical success percentage, safety certification, or field performance claim is made. Do not interpret the mock tests or a green CI result as physical deployment approval.
+
+## Representative invariants
+
+| Check | Assertion and evidence |
+|---|---|
+| Route coverage | All 88 non-Light paths are reached; guarded and rejected actions are counted as paths, not successful actuation. |
+| Game engine | 86,957 deterministic updates in 52 sessions; valid piece placement and bounded cells, rotation, clearing and clock wrap. [Blocks log](../../hardware-handover/validation/BLOCKS_HOST_RESULTS.txt) |
+| State observations | 100,000 logical observations cover freshness and absence of false live-confirmed states. [Host log](../../hardware-handover/validation/WHITE_BLOCKS_FULL_HOST_RESULTS.txt) |
+| Physical display adapter | Actual renderer header compiled with a mock GFX API; checks bounds, incremental update and exit redraw. Not a target build. |
+| Media and interaction | Desktop/mobile browser input, active session guards, video controls and mutual pause. [Browser log](../../hardware-handover/validation/WHITE_BLOCKS_WEB_BROWSER_RESULTS.txt) |
+
+For this documentation revision, the attached master was extracted, all 399 manifest entries were checked and the four committed WASM test scripts were rerun successfully. No new hardware or browser run was performed in this revision. Counts from different suites are not additive.
