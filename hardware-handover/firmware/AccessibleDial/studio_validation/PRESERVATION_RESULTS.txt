@@ -1,0 +1,17 @@
+Baseline files: 1013
+Deleted original paths: 0
+Modified original source/settings paths: 10 (plus regenerated master manifest)
+Unchanged original paths (excluding manifest): 1002
+Original modified source bytes archived under baseline_changed/
+Initial manifest verified. Renderer, graphics, matrix generator, haptic and pin/config files byte-identical.
+Changed paths:
+AccessibleDial/Receiver_v5/include/sonic_audio.h
+AccessibleDial/Receiver_v5/include/sonic_wire.h
+AccessibleDial/Receiver_v5/platformio.ini
+AccessibleDial/Receiver_v5/src/main.cpp
+AccessibleDial/Sender_v3/include/rotary_ui.h
+AccessibleDial/Sender_v3/include/sonic_wire.h
+AccessibleDial/Sender_v3/include/white_ui_core.h
+AccessibleDial/Sender_v3/include/white_ui_view.h
+AccessibleDial/Sender_v3/platformio.ini
+AccessibleDial/Sender_v3/src/main.cpp

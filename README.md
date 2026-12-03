@@ -473,3 +473,41 @@ Separate Stopwatch and Timer, grouped control navigation, and eight live virtual
 
 Rotation-first browsing, dwell entry and application, Activity immediately after Light, shared Stopwatch/Timer state, and optional direct web shortcuts. Physical firmware unchanged from the hardware feature candidate; actual hardware verification pending.
 <!-- END-ROTARY-INTERFACE-RESTORED -->
+
+---
+
+## Hardware Integration — December 2026
+
+The latest Accessible Dial integration extends
+the existing Calm Studio and Rotary Interface
+architecture into a structured hardware
+integration candidate.
+
+| Engineering Domain | Implementation |
+|---|---|
+| Embedded Interface | ESP32-S3 / ESP32 |
+| Interaction | Rotary-only state machine |
+| Visual Interface | 13 LCD pages |
+| Navigation | 77 menu entries |
+| Matrix Feedback | 15 logical patterns |
+| Communication | MQTT synchronization |
+| Personalization | Context-aware preferences |
+| Accessibility | Visual and sonic feedback |
+| Validation | Automated host regression tests |
+
+### Integration Resources
+
+- [Hardware integration](hardware-handover/)
+- [Hardware architecture](hardware-handover/docs/HARDWARE_AND_SCOPE_KR.md)
+- [Rotary interface](hardware-handover/docs/ROTARY_MANUAL_KR.md)
+- [Integration contract](hardware-handover/docs/HANDOFF_CONTRACT_KR.md)
+- [Software validation](hardware-handover/validation/HOST_RESULTS.txt)
+- [Brand media](hardware-handover/media/)
+
+### Current Status
+
+Software integration and host validation completed.
+
+ESP32 target compilation, physical testing,
+active haptic integration and final performance
+measurements remain pending.

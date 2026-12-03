@@ -1,0 +1,23 @@
+Active baseline files: 162
+Deleted baseline paths: 0
+Changed existing paths: 7
+New active files: 5
+Unchanged baseline paths: 155
+Web baseline files unchanged: 43
+Original five ZIPs copied byte-for-byte. Original changed active files preserved separately. Renderer, hardware configuration, sensor decoder, matrix pattern generator and sound arrays unchanged.
+
+Changed:
+Receiver_v5/platformio.ini
+Receiver_v5/src/main.cpp
+Sender_v3/include/rotary_ui.h
+Sender_v3/include/white_ui_view.h
+Sender_v3/platformio.ini
+Sender_v3/src/main.cpp
+tests/check_protocol.py
+
+Added:
+Receiver_v5/node_red_monitor_only.json
+Sender_v3/include/handover_state.h
+handover_validation/check_actions.py
+handover_validation/run_checks.sh
+handover_validation/test_handover.cpp

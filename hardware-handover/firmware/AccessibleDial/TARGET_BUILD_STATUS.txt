@@ -1,0 +1,1 @@
+2026-12-02 independent review: compile-only script syntax checked; actual target build not performed (pio CLI absent, exit 127). Hardware, broker, Node-RED runtime and physical haptics not verified. See ../audit_logs/independent_review/target_build_attempt.txt.

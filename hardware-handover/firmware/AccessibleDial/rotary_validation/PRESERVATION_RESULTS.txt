@@ -1,0 +1,12 @@
+Original archive files: 948
+Original manifest entries verified: 947
+Missing original files: 0
+Original files unchanged before manifest renewal: 942
+Original active files modified: 6
+AccessibleDial/Receiver_v5/platformio.ini
+AccessibleDial/Receiver_v5/src/main.cpp
+AccessibleDial/Sender_v3/include/white_ui_core.h
+AccessibleDial/Sender_v3/include/white_ui_view.h
+AccessibleDial/Sender_v3/platformio.ini
+AccessibleDial/Sender_v3/src/main.cpp
+All other original files identical, including all Bauhaus assets, renderer, matrix patterns, audio, haptic and historical files. Master manifest renewed; original manifest preserved in rotary_validation.

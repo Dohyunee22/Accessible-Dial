@@ -1,0 +1,1 @@
+PASS: 1500/2000/8000 ms boundaries; raw-motion and suppressed-click dwell reset; one-step navigation; uint32 wrap; 12/30 degree increments; 10,000 DNA gain checks

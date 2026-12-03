@@ -1,0 +1,3 @@
+2026-12-03 — Handover target build attempt
+PlatformIO CLI not found. No target build performed.
+No motor/driver code added. No flashing or physical test performed.

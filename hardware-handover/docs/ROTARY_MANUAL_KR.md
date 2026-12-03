@@ -1,0 +1,35 @@
+# 회전 전용 사용자 매뉴얼
+
+## 한 가지 공통 조작 규칙
+
+1. 탐색 상태에서 시계/반시계 회전으로 다음/이전 페이지.
+2. 조작 가능한 페이지에서 1.5초 정지하면 메뉴 진입(새 물리 작동이 자동 실행되는 것은 아님).
+3. 메뉴에서 회전해 항목 선택. 처음 강조된 항목을 실행할 때에는 다른 항목으로 한 번 움직였다가 되돌아온다.
+4. 선택한 상태에서 2초 정지하면 한 번 실행. 회전이 감지되면 정지 타이머 재시작. 메뉴 선택 움직임이 없으면 8초 후 이탈. Light는 조절 중 8초 정지하면 탐색 복귀.
+5. Light를 처음 선택하려면 페이지를 이동했다가 Light로 돌아오거나 Guide/System의 Quick Home 이용. 정보 전용 Environment/Sensor는 메뉴 없이 조회한다. Sound Sculpture는 5초 정지하면 종료한다.
+
+화면 탐색과 옵션 이동은 일정한 한 단계씩(연속 메뉴 가속 없음). Light의 1/10/25% 단계와 Dial DNA는 기존 Calm 입력 정책을 따른다. 연결 확인 중 또는 센서 오류에는 메뉴 커밋이 차단된다. 일시적인 회전 누락/쿼리 실패에서는 미완료 동작을 재실행하지 않는다. 10초 주기 건강 확인은 활성 메뉴 중 최대 15초 시점까지 늦출 수 있지만 실제 동작 검증 필요. 별도 버튼·터치·웹·시리얼 쓰기 명령을 사용하지 않는다.
+
+## 전체 13페이지 (물리 탐색 순서)
+
+| 순서 / 페이지 | 메뉴 항목 (영문 LCD 라벨의 의미) | 기능 및 조건 |
+|---|---|---|
+| 1. Light | 연속 조절 | 0–100% LED PWM 요청/확인, 선택 단계와 DNA |
+| 2. Activity | CANCEL / CLEAR SESSION / FOCUS 5 MIN / FOCUS 25 MIN / STOP FOCUS / FOCUS STATUS / FOCUS 15 MIN / FOCUS 45 MIN / STOPWATCH TOGGLE / STOPWATCH STATUS / RESET STOPWATCH / PAUSE RESUME FOCUS | 타이머, 일시정지·재개, 스톱워치 누적/정지/초기화. LCD와 매트릭스는 분 단위. 연결 장애 중 타이머 내부 시간은 계속 지나지만 일반 조작은 재동기화까지 제한. |
+| 3. Environment | 읽기 전용 | 신선한 상대 ADC 및 분류. 없으면 NO FRESH DATA. |
+| 4. Control | STEP 1% / STEP 10% / STEP 25% / TOGGLE DIAL DNA / DIAL DNA STATUS / CANCEL | 조절 감도. DNA는 1% 모드에서만 최대 2배로 제한. |
+| 5. Suggestion | CANCEL / APPLY SUGGESTION / TEACH CURRENT / PREVIEW PREFERENCE / APPLY PREFERENCE / CLEAR PREFERENCES | 실제 환경의 밝기/어둠 분류 및 사용자가 직접 학습한 값. PREVIEW 후 같은 메뉴에서 명시적으로 APPLY PREFERENCE로 회전·정지해야 적용. 미리보기 30초 또는 환경 변경 시 무효. |
+| 6. Network | CANCEL / REFRESH LINK | 상태 확인/명시적 재동기화(정상 연결 중). 장애 복구는 자동. |
+| 7. Accessibility | AUDIO READBACK / WHITE THEME / DARK THEME / HIGH CONTRAST / TOGGLE LARGE / TOGGLE AUTO HOME / TOGGLE IDLE / SAVE SETTINGS / TOGGLE QUIET / CANCEL / TOGGLE AUDIO | 읽기, 테마, 접근성, 정숙, 음향 요청 설정. 저장은 기존 NVS 지원 필드만. |
+| 8. Guide | CANCEL / AUDIO READBACK / SECRET MELODY / SOUND SCULPTURE / SIGNATURE PREVIEW / QUICK HOME | 8음계, 시그니처 송어, 23.9초 기존 오리지널 멜로디, 홈. 버저 초기화 보고가 없거나 음향 off인 경우 해당 재생 요청 거절. |
+| 9. Favorites | APPLY PRESET 1–3 / STORE PRESET 1–3 / RELAX 25% / READ 65% / WORK 85% / STORE CAPSULE 1 / RESTORE CAPSULE 1 / STORE CAPSULE 2 / RESTORE CAPSULE 2 / RECALL LAST STATE / CANCEL | 프리셋 3개, 장면 3개, 세션 프로필 2개, 이전 확인 상태 복원. Capsule에는 밝기 외 테마/감도/글자/절전/정숙/음향/프리셋 및 선택적 ADC 메타데이터 포함. 조명 값 변경 시 일치한 ACK 이후 로컬 설정 반영. |
+| 10. Trend | CANCEL / CLEAR SESSION / AMBIENT RHYTHM / COMPARE CAPSULE 1 / COMPARE CAPSULE 2 | 원래 그래프 및 실제 ADC 범위/저장 환경과 비교. 미확인 샘플이면 차단. |
+| 11. Performance | CANCEL / CLEAR SESSION / INTERACTION RHYTHM | UI settle 관측/조작 통계. 실제 MQTT RTT나 모터 제어 주기를 뜻하지 않는다. |
+| 12. Sensor | 읽기 전용 | AS5600 진단 상태. |
+| 13. System | CANCEL / SAVE SETTINGS / RESTORE DEFAULTS / TOGGLE IDLE / TOGGLE AUTO HOME / TOGGLE AMBIENT ALERT / AMBIENT ALERT STATUS / QUICK HOME / MATRIX STATUS / AUDIO STATUS | 시스템 설정, 환경 알림, 홈, 신규 수신부 상태 확인. 조도 비활성 시 AMBIENT UNAVAILABLE. |
+
+총 77개 라벨: Light 1 + 나머지 76개 메뉴 경로. 상태 조회와 취소를 포함한 수이며, 별개의 77개 앱이라는 뜻은 아니다. 기존 15개 매트릭스 모드는 해당 기능의 보조 출력으로 자동 선택되며 독립적인 제어 메뉴가 아니다. LCD/매트릭스가 동일한 논리값을 참조하되 네트워크/표시 갱신 시간의 차이는 실물에서 검증해야 한다.
+
+## 저장·음향의 한계
+
+기존 설정 저장 포맷과 프리셋은 보존. Capsule, Recall, 환경 선호값, DNA/Quiet/Audio의 신규 세션 상태와 시간 서비스는 RAM 기반이라 재부팅 후 유지된다고 가정하지 않는다. 버저 음향은 단음 주파수/시간 제어이며 음성 합성이나 브랜드 MP4의 음악을 재생하는 장치가 아니다. Quiet는 일반 탐색/밝기음을 줄이며 완전 음소거는 Audio off 요청에 따른다. 수신부 정책은 3초 lease이며 유실 시 기본 Normal로 복귀하므로 영구 음소거 보장은 아니다. 재생 전달은 best-effort로 실제 소리 발생은 검증하지 않았다.

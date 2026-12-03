@@ -1,0 +1,8 @@
+PASS: all original files present; only six original source/config files changed before manifest refresh.
+AccessibleDial/Sender_v3/include/dial_logic.h
+AccessibleDial/Sender_v3/include/rotary_ui.h
+AccessibleDial/Sender_v3/include/studio_services.h
+AccessibleDial/Sender_v3/include/white_ui_core.h
+AccessibleDial/Sender_v3/platformio.ini
+AccessibleDial/Sender_v3/src/main.cpp
+PASS: existing Receiver, LCD renderer, matrix, audio and haptic code unchanged.

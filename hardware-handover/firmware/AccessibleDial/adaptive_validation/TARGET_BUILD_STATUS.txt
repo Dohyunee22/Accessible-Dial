@@ -1,0 +1,3 @@
+NOT RUN: PlatformIO CLI and ESP32 target toolchain are unavailable in this environment.
+Host tests do not establish target compilation or physical behavior.
+No firmware was flashed, and no hardware settings were modified.

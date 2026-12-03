@@ -1,0 +1,10 @@
+Original files: 1005
+Deleted: 0
+Changed existing source/config (excludes regenerated manifest): 6
+AccessibleDial/Receiver_v5/platformio.ini
+AccessibleDial/Sender_v3/include/adaptive_session.h
+AccessibleDial/Sender_v3/include/rotary_ui.h
+AccessibleDial/Sender_v3/include/white_ui_core.h
+AccessibleDial/Sender_v3/platformio.ini
+AccessibleDial/Sender_v3/src/main.cpp
+PASS: all other original files byte-identical

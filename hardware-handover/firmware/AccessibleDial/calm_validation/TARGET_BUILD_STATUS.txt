@@ -1,0 +1,1 @@
+PlatformIO unavailable in current environment; ESP32 target build and physical verification not performed.
