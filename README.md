@@ -431,3 +431,14 @@ The browser is a virtual lab, not a live hardware controller.
 
 Original brand films; not physical hardware demonstrations.
 <!-- END-STUDIO-GROOVE-MEDIA -->
+
+<!-- COMPLETE-RELEASE-INDEX -->
+## Complete current release
+
+- [Embedded firmware and validation](firmware/calm-studio/)
+- [White Studio web source and deployment](web/white-studio-minimal/)
+- [Release notes and checksums](release-notes/calm-studio/)
+- [Virtual laboratory](https://accessible-dial-white.netlify.app/)
+
+Host-validated release candidate; ESP32 target and physical validation remain pending.
+<!-- END-COMPLETE-RELEASE-INDEX -->
