@@ -94,6 +94,21 @@ inline View makeView(const Model& m) {
     Frame& f = v.frame;
     const Snapshot& s = m.current;
 
+#if DIAL_TIME_PAGES
+    if(m.timeLocked&&(m.page==Page::Timer||m.page==Page::Stopwatch)){
+        const bool timer=m.page==Page::Timer;
+        v.glyph=Glyph::Clock;v.tone=timer?Tone::Gold:Tone::Blue;
+        v.ringTone=v.tone;v.ring=true;v.gauge=percentOK(m.timeProgress)?m.timeProgress:0;
+        v.footerTone=m.timeState==3?Tone::Green:m.timeState==4?Tone::Red:v.tone;
+        const bool healthy=sensorHealthy(s.sensor);
+        if(!healthy){put(f.detail,"SENSOR CHECK / LOCAL TIME");v.footerTone=Tone::Red;}
+        else if(s.state==State::Unavailable)put(f.detail,"LOCAL TIME / LINK LOST");
+        else if(s.state==State::Pending)put(f.detail,"LOCAL TIME / SYNC WAIT");
+        else if(s.state==State::Simulation)put(f.detail,"LOCAL TIME / SIMULATION");
+        put(f.footer,m.timeState==1||m.timeState==2?"TURN L/R TO STOP":"TURN TO BROWSE");
+        f.graph=false;return v;
+    }
+#endif
     // Unavailable state overrides all other pages.
     if (s.state == State::Unavailable) {
 
@@ -144,15 +159,6 @@ inline View makeView(const Model& m) {
 
             v.glyph = Glyph::Warning;
             v.tone = sensorTone(s.sensor);
-        #if defined(DIAL_STUDIO_UX) && DIAL_STUDIO_UX
-    // Preserve original graphics, geometry and colors. Semantic projection takes priority over page-default captions.
-    if(m.contextKind>=1&&m.contextKind<=11&&m.contextValue>=0&&m.contextValue<=100&&
-       (s.state==State::Confirmed||s.state==State::Simulation)){
-        const Frame semantic=makeFrame(m);
-        put(f.value,semantic.value);put(f.subtitle,semantic.subtitle);put(f.detail,semantic.detail);
-        if(m.contextKind==7||m.contextKind==11)f.graph=false; // numeric metric, not the default trend graph
-    }
-#endif
     v.footerTone = v.tone;
 
             put(f.footer, "PENDING / SENSOR");
@@ -387,6 +393,14 @@ inline View makeView(const Model& m) {
         put(f.footer,"SAVED PRESET");
         break;
 
+#if DIAL_TIME_PAGES
+    case Page::Timer: case Page::Stopwatch:
+        v.glyph=Glyph::Clock;
+        v.tone=m.visiblePage()==Page::Timer?Tone::Gold:Tone::Blue;
+        v.ringTone=v.tone;v.ring=true;v.gauge=percentOK(m.timeProgress)?m.timeProgress:0;
+        put(f.footer,"ROTATE TO BROWSE");
+        break;
+#endif
     case Page::Activity:
 
         v.glyph = Glyph::Bars;
@@ -425,6 +439,16 @@ inline View makeView(const Model& m) {
     }
 
     v.footerTone = v.tone;
+
+#if defined(DIAL_STUDIO_UX) && DIAL_STUDIO_UX
+    // Preserve original graphics, geometry and colors. Semantic projection takes priority over page-default captions.
+    if(m.contextKind>=1&&m.contextKind<=11&&m.contextValue>=0&&m.contextValue<=100&&
+       (s.state==State::Confirmed||s.state==State::Simulation)){
+        const Frame semantic=makeFrame(m);
+        put(f.value,semantic.value);put(f.subtitle,semantic.subtitle);put(f.detail,semantic.detail);
+        if(m.contextKind==7||m.contextKind==11)f.graph=false; // numeric metric, not the default trend graph
+    }
+#endif
 
     // Simulation cannot imply a live connection
     // or confirmed physical output.

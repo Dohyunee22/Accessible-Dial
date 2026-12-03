@@ -40,3 +40,7 @@
 - PubSubClient 기존 발행은 QoS 0이며 Receiver 구독 QoS 1 요청을 쓴다. 계획서의 전 구간 QoS 1 보장은 구현되었다고 주장하지 않는다. 매트릭스/음향에는 적용 ACK가 별도로 없으며 lease/priority로 상태 회복을 지원한다.
 - 복원 중 새로운 기능 커밋을 차단. SET 발행 후 연결이 끊기면 Receiver가 실제로 설정했을 수도 있다. 이 경우 로컬 프로필 변경을 보류하고 재동기화하며 자동 반대 명령을 보내지 않는다.
 - 2.5초 명령 확인 제한/매트릭스 lease, 3초 프로필 복원 제한 및 음향 정책 lease는 기존 설정 유지. 최종 타이밍은 물리 검증 대상.
+
+## Persistent Time Edition
+
+`Sender_v3/include/time_session.h`는 타이머/스톱워치의 순수 로컬 상태·표시·회전 소비 규칙이다. 기존 Focus/Stopwatch 서비스를 재사용하고 원래 13개의 Page ID를 유지하며 Timer=13, Stopwatch=14를 추가한다. Sender 기본 프로파일 `esp32s3_rotary_time`은 기존 handover를 확장한다. Receiver 및 물리 제어 코드는 변경하지 않았다. 실행/결과 화면을 잠그는 `Model::timeLocked`는 UI 상태일 뿐 전기적 제어나 안전 승인 신호가 아니다. 시간 도구만 표시하며 밝기/네트워크 제어 경로에 새 요청을 생성하지 않는다.

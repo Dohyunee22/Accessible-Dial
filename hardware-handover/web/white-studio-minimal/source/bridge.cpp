@@ -2,6 +2,9 @@
 #include "rotary_ui.h"
 #include "white_ui_view.h"
 #include "studio_services.h"
+#if DIAL_TIME_PAGES
+#include "time_session.h"
+#endif
 #include "context_services.h"
 #include "dial_logic.h"
 #include "sonic_audio.h"
@@ -20,18 +23,21 @@ using namespace WhiteUI;
 uint32_t clockNow=0;uint32_t millis(){return clockNow;}
 int actual=75,endpointQueued=-1;bool simulated=false; // confirmed *virtual* transport only, never hardware
 bool link=true,actualKnown=true,pending=false,queryPending=false,displayQueue=true;
-uint32_t pendingAt=0,sampleAt=0,sampleId=0;int pendingValue=75;bool ambientEnabled=false;
+uint32_t pendingAt=0,sampleAt=0,sampleId=0;int pendingValue=75;bool ambientEnabled=false;bool matrixAvailable=true,audioAvailable=true;
 ReportHardware::SensorHealth sensorHealth=ReportHardware::SensorHealth::Healthy;
 constexpr int AMBIENT_DARK_THRESHOLD=1800;constexpr bool AMBIENT_LOW_IS_DARK=true,AMBIENT_RECOMMENDATION_ENABLED=true;
 struct Ambient {int raw=1000;int suggested(uint32_t,bool enabled,int threshold,bool low){int b=ContextServices::classify(ambientEnabled,raw,threshold,low);return enabled&&b>=0?(b==0?1:10):0;}} ambient;
-int contextBand(uint32_t){return ContextServices::classify(ambientEnabled,ambient.raw,AMBIENT_DARK_THRESHOLD,true);}
+int contextBand(uint32_t){return ContextServices::classify(link&&ambientEnabled,ambient.raw,AMBIENT_DARK_THRESHOLD,true);}
 WhiteUI::Model rotaryModel;RotaryUI::Controller rotary;DialLogic dial;
 Studio::Journal studioJournal;Studio::DNA studioDNA;Studio::Sculpture studioArt;Studio::Pause studioPause;bool studioQuiet=false,studioRestoreCue=false,studioAudio=true;
 Adaptive::Focus focus;uint32_t focusOriginalSpan=0;Adaptive::AmbientWatch watch;Adaptive::Alerts alerts;ContextServices::Stopwatch stopwatch;ContextServices::Preferences contextPrefs;
+#if DIAL_TIME_PAGES
+TimeUI::Session timeSession;
+#endif
 Sonic::Rate navRate;bool sonicMayPlay=false;audio::Pattern audioPattern;uint32_t audioRevision=0,audioAt=0,audioLength=0;int audioPriority=0;
 void stopAudio(){audioPattern=audio::Pattern{};audioLength=0;sonicMayPlay=false;++audioRevision;}
 int quietPolicy(){return !studioAudio?4:focus.running?2:rotaryModel.blank(clockNow)?3:studioQuiet?1:0;}
-void play(audio::Pattern p,int priority){if(!studioAudio||!p.count)return;if(uint32_t(clockNow-audioAt)<audioLength&&!Sonic::mayReplace(audioPriority,priority))return;audioPattern=p;audioAt=clockNow;audioLength=0;for(int i=0;i<p.count;i++)audioLength+=p.notes[i].duration;audioPriority=priority;++audioRevision;}
+void play(audio::Pattern p,int priority){if(!link||!audioAvailable||!studioAudio||!p.count)return;if(uint32_t(clockNow-audioAt)<audioLength&&!Sonic::mayReplace(audioPriority,priority))return;audioPattern=p;audioAt=clockNow;audioLength=0;for(int i=0;i<p.count;i++)audioLength+=p.notes[i].duration;audioPriority=priority;++audioRevision;}
 void sonicEvent(Sonic::Cue c){if(c!=Sonic::Cue::Stop&&c!=Sonic::Cue::Warning&&c!=Sonic::Cue::Trout&&!link)return;if(c==Sonic::Cue::Stop){if(audioPriority==Sonic::Music){audioPattern=audio::Pattern{};audioLength=0;++audioRevision;}sonicMayPlay=false;return;}if((Sonic::transient(c)||c==Sonic::Cue::Enter)&&quietPolicy()!=0)return;if((Sonic::transient(c)||(c>=Sonic::Cue::Note0&&c<=Sonic::Cue::Note7))&&!navRate.allow(clockNow,Studio::navigationInterval(focus.running)))return;play(Sonic::cue(c),Sonic::priority(c));if(c==Sonic::Cue::Secret)sonicMayPlay=true;}
 void stopDecorative(){if(sonicMayPlay)sonicEvent(Sonic::Cue::Stop);}
 void feedback(const char*){} bool ready(){return link;}
@@ -45,7 +51,7 @@ Studio::Profile studioProfile(){
  p.audio=studioAudio;for(int i=0;i<3;i++)p.favorites[i]=rotaryModel.settings.favorites[i];p.ambient=link&&contextBand(millis())>=0?ambient.raw:-1;return p;
 }
 
-void studioLinkLost(){studioJournal.resetLink();studioDNA.reset();studioArt.stop();studioRestoreCue=false;rotary.cancel();}
+void studioLinkLost(){stopAudio();contextPrefs.clearPreview();studioJournal.resetLink();studioDNA.reset();studioArt.stop();studioRestoreCue=false;rotary.cancel();}
 
 void studioComplete(int v){
  if(!studioJournal.active)return;
@@ -87,11 +93,17 @@ void studioAction(int action,uint32_t now){
  case 8:if(rhythm(rotaryModel.history,contextBand(now)>=0)<0){rotaryModel.message("WAIT FOR SENSOR",now);sonicEvent(Sonic::Cue::Warning);}else rotaryModel.message("AMBIENT RHYTHM",now);return;
  case 9:rotaryModel.message("INTERACTION RHYTHM",now);return;
  case 10:stopwatch=ContextServices::Stopwatch{};rotaryModel.message("STOPWATCH RESET",now);break;
- case 11:studioArt.start(now);rotaryModel.message("ROTATE TO PLAY",now);sonicEvent(Sonic::Cue::Note0);return;
- case 12:sonicEvent(Sonic::Cue::Trout);rotaryModel.message("SIGNATURE REQUEST",now);return;
+ case 11:if(!audioAvailable||!studioAudio){rotaryModel.message(!audioAvailable?"VIRTUAL AUDIO OFF":"AUDIO MUTED",now);return;}studioArt.start(now);rotaryModel.message("ROTATE TO PLAY",now);sonicEvent(Sonic::Cue::Note0);return;
+ case 12:if(!audioAvailable||!studioAudio){rotaryModel.message(!audioAvailable?"VIRTUAL AUDIO OFF":"AUDIO MUTED",now);return;}sonicEvent(Sonic::Cue::Trout);rotaryModel.message("SIGNATURE REQUEST",now);return;
  case 13:rotary.cancel();rotaryModel.action({WhiteUI::Action::Home,0},now);rotary.target=WhiteUI::Page::Light;rotary.armed=true;rotary.at=now;rotaryModel.message("STOP TO ENTER",now);return;
- case 14:if(!studioPause.toggle(focus,now)){rotaryModel.message("NO RUNNING FOCUS",now);sonicEvent(Sonic::Cue::Warning);return;}rotaryModel.message(studioPause.paused()?"FOCUS PAUSED":"FOCUS RESUMED",now);break;
- case 17:studioAudio=!studioAudio;if(!studioAudio)stopAudio();rotaryModel.message(studioAudio?"AUDIO ON":"AUDIO MUTED",now);break;
+ case 14:
+#if DIAL_TIME_PAGES
+ if(!stopwatch.running&&timeSession.resume(focus,studioPause,now)){alerts.clear(Adaptive::Alerts::FocusDone);rotaryModel.message("TIMER RESUMED",now);break;}
+#endif
+ if(!studioPause.toggle(focus,now)){rotaryModel.message("NO RUNNING FOCUS",now);sonicEvent(Sonic::Cue::Warning);return;}rotaryModel.message(studioPause.paused()?"FOCUS PAUSED":"FOCUS RESUMED",now);break;
+ case 17:studioAudio=!studioAudio;if(!studioAudio){stopAudio();studioArt.stop();}rotaryModel.message(!audioAvailable?"VIRTUAL AUDIO OFF":studioAudio?"AUDIO ON":"AUDIO MUTED",now);return;
+ case 18:rotaryModel.message(matrixAvailable?"VIRTUAL MATRIX READY":"VIRTUAL MATRIX OFF",now);return;
+ case 19:rotaryModel.message(!audioAvailable?"VIRTUAL AUDIO OFF":studioAudio?"VIRTUAL AUDIO READY":"AUDIO MUTED",now);return;
  case 15:case 16:{int v=echo(studioJournal.candidate(action-15),ambient.raw,contextBand(now)>=0);if(v<0){rotaryModel.message("NO FRESH COMPARISON",now);sonicEvent(Sonic::Cue::Warning);}else rotaryModel.message(action==15?"CAPSULE 1 ECHO":"CAPSULE 2 ECHO",now);return;}
  default:return;
  }
@@ -111,6 +123,7 @@ void applyRotary(RotaryUI::Result result){
 #endif
  #if DIAL_SONIC_UX
  if(confirmed&&result.kind==I::Trout){
+ if(!audioAvailable||!studioAudio){rotaryModel.message(!audioAvailable?"VIRTUAL AUDIO OFF":"AUDIO MUTED",millis());return;}
 #if DIAL_ADAPTIVE_UX
   sonicEvent(Sonic::Cue::Secret);
 #else
@@ -120,11 +133,15 @@ void applyRotary(RotaryUI::Result result){
 #if DIAL_ADAPTIVE_UX
  if(confirmed){uint32_t now=millis();
 #if DIAL_CONTEXT_UX
-  if(result.kind==I::StopwatchToggle){stopwatch.toggle(now);rotaryModel.message(stopwatch.running?"STOPWATCH STARTED":"STOPWATCH STOPPED",now);sonicEvent(Sonic::Cue::Applied);return;}
+  if(result.kind==I::StopwatchToggle){
+#if DIAL_TIME_PAGES
+ if(focus.running||studioPause.paused()){rotaryModel.message("TIMER ACTIVE",now);return;}
+#endif
+ stopwatch.toggle(now);rotaryModel.message(stopwatch.running?"STOPWATCH STARTED":"STOPWATCH STOPPED",now);sonicEvent(Sonic::Cue::Applied);return;}
   if(result.kind==I::StopwatchStatus){rotaryModel.message(ContextServices::elapsedText(stopwatch.minutes(now)),now);return;}
   const int band=contextBand(now);
   if(result.kind==I::Teach){if(contextPrefs.teach(band,actual)){rotaryModel.message("PREFERENCE TAUGHT",now);sonicEvent(Sonic::Cue::Applied);}else{rotaryModel.message("WAIT FOR SENSOR",now);sonicEvent(Sonic::Cue::Warning);}return;}
-  if(result.kind==I::Preview){int v=contextPrefs.preview(band,now);rotaryModel.message(ContextServices::previewText(v),now);if(v<0)sonicEvent(Sonic::Cue::Warning);return;}
+  if(result.kind==I::Preview){int v=contextPrefs.preview(band,now);rotaryModel.message(ContextServices::previewText(v),now);if(v<0)sonicEvent(Sonic::Cue::Warning);else{rotary.cancel();rotary.target=Page::Suggestion;rotary.editing=true;rotary.option=3;rotary.at=rotary.entered=now;rotaryModel.lastInput=now;}return;}
   if(result.kind==I::ClearContext){contextPrefs.clear();rotaryModel.message("PREFERENCES CLEARED",now);sonicEvent(Sonic::Cue::Applied);return;}
   if(result.kind==I::Scene||result.kind==I::ApplyContext){
    int v=result.kind==I::Scene?ContextServices::scene(result.value):contextPrefs.apply(band,now);
@@ -134,12 +151,15 @@ void applyRotary(RotaryUI::Result result){
    dial.sync(v);rotaryModel.message("BRIGHTNESS REQUEST",now);return;
   }
 #endif
-  if(result.kind==I::FocusStart){if(focus.running||studioPause.paused()){rotaryModel.message("FOCUS ALREADY ACTIVE",now);return;}if(focus.start(result.value,now)){focusOriginalSpan=focus.span;
+  if(result.kind==I::FocusStart){if(focus.running||studioPause.paused()||stopwatch.running){rotaryModel.message("TIME TOOL ALREADY ACTIVE",now);return;}if(focus.start(result.value,now)){timeSession.resetTimer();focusOriginalSpan=focus.span;
 #if DIAL_STUDIO_UX
  studioPause.clear();
 #endif
 alerts.clear(Adaptive::Alerts::FocusDone);rotaryModel.message(Adaptive::focusText(focus,now),now);sonicEvent(Sonic::Cue::Applied);}return;}
   if(result.kind==I::FocusCancel){focus.cancel();
+#if DIAL_TIME_PAGES
+ timeSession.resetTimer();
+#endif
 #if DIAL_STUDIO_UX
  studioPause.clear();
 #endif
@@ -149,13 +169,13 @@ alerts.clear(Adaptive::Alerts::FocusDone);rotaryModel.message("FOCUS TIMER OFF",
  if(studioPause.paused()){rotaryModel.message("FOCUS PAUSED",now);return;}
 #endif
  rotaryModel.message(Adaptive::focusText(focus,now),now);return;}
-  if(result.kind==I::WatchToggle){watch.set(!watch.enabled);alerts.clear(Adaptive::Alerts::AmbientChanged);rotaryModel.message(watch.enabled?"AMBIENT ALERT ON":"AMBIENT ALERT OFF",now);sonicEvent(Sonic::Cue::Applied);return;}
+  if(result.kind==I::WatchToggle){if(!watch.enabled&&!ambientEnabled){rotaryModel.message("AMBIENT UNAVAILABLE",now);return;}watch.set(!watch.enabled);alerts.clear(Adaptive::Alerts::AmbientChanged);rotaryModel.message(watch.enabled?"AMBIENT ALERT ON":"AMBIENT ALERT OFF",now);sonicEvent(Sonic::Cue::Applied);return;}
   if(result.kind==I::WatchStatus){rotaryModel.message(!watch.enabled?"AMBIENT ALERT OFF":!rotaryModel.current.ambientValid||!rotaryModel.current.classified?"WAIT FOR SENSOR":!watch.baseline?"LEARNING BASELINE":"AMBIENT ALERT ON",now);return;}
  }
 #endif
 #endif
  if(result.kind==I::Brightness){rotateBrightness(result.value);}
- else if(confirmed&&result.kind==I::Preset&&WhiteUI::percentOK(result.value)){endpointQueued=-1;dial.sync(result.value);rotaryModel.message("PRESET REQUEST",millis());}
+ else if(confirmed&&result.kind==I::Preset&&WhiteUI::percentOK(result.value)){endpointQueued=-1;if(result.value==actual){rotaryModel.message("ALREADY APPLIED",millis());return;}dial.sync(result.value);rotaryModel.message("PRESET REQUEST",millis());}
  else if(confirmed&&(result.kind==I::Step||result.kind==I::SuggestedStep)){
   if(result.kind==I::SuggestedStep&&ambient.suggested(millis(),AMBIENT_RECOMMENDATION_ENABLED,AMBIENT_DARK_THRESHOLD,AMBIENT_LOW_IS_DARK)!=result.value){rotaryModel.message("NO FRESH SUGGESTION",millis());return;}
   endpointQueued=-1;dial.profile(result.value);rotaryModel.message("STEP APPLIED",millis());
@@ -163,7 +183,7 @@ alerts.clear(Adaptive::Alerts::FocusDone);rotaryModel.message("FOCUS TIMER OFF",
   sonicEvent(Sonic::Cue::Applied);
 #endif
  }
- else if(confirmed&&result.kind==I::Readback){if(simulated)feedback("SIM_READBACK");else if(!sendRequest(FEEDBACK_TOPIC,++seq,actual,"confirm"))invalidate("READBACK_FAILED");else rotaryModel.message("READBACK REQUEST",millis());}
+ else if(confirmed&&result.kind==I::Readback){if(!audioAvailable||!studioAudio){rotaryModel.message(!audioAvailable?"VIRTUAL AUDIO OFF":"AUDIO MUTED",millis());return;}if(simulated)feedback("SIM_READBACK");else if(!sendRequest(FEEDBACK_TOPIC,++seq,actual,"confirm"))invalidate("READBACK_FAILED");else rotaryModel.message("READBACK REQUEST",millis());}
 }
 
 void serviceRotary(){
@@ -171,6 +191,11 @@ void serviceRotary(){
  rotaryModel.tick(now);
  bool allowed=displayQueue&&ready()&&healthy;
  bool confirmed=allowed&&!pending&&!queryPending&&dial.value==actual&&(actualKnown||simulated);
+ if(!confirmed&&!rotary.brightnessMode())rotary.cancel();
+ if(confirmed&&(rotary.editing||rotary.armed)&&rotary.target==rotaryModel.page&&strcmp(rotaryModel.notice,"SAVE FAILED")){
+   const char* label=rotary.editing?RotaryUI::Controller::label(rotary.target,rotary.option):"STOP TO ENTER";
+   if(strcmp(rotaryModel.notice,label)||uint32_t(now-rotaryModel.noticeAt)>=1500u)rotaryModel.message(label,now);
+ }
 #if DIAL_SONIC_UX
  bool wasEditing=rotary.editing;uint32_t noticeAt=rotaryModel.noticeAt;const char* notice=rotaryModel.notice;
 #endif
@@ -191,14 +216,18 @@ void serviceRotary(){
  if(focus.tick(now)){alerts.clear(Adaptive::Alerts::FocusDone);studioArt.stop();rotaryModel.message("FOCUS COMPLETE",now);sonicEvent(Sonic::Cue::Trout);}
  const auto& s=rotaryModel.current;
  // Reject stale, unclassified and simulated samples. No autonomous actuator changes.
- const bool ambientFresh=!simulated&&s.ambientValid&&s.classified;
+ const bool ambientFresh=link&&ambientEnabled&&adcOK(ambient.raw);
 #if DIAL_CONTEXT_UX
  stopwatch.tick(now);
+#if DIAL_TIME_PAGES
+ timeSession.update(rotaryModel,rotary,focus,studioPause,stopwatch,now);
+#endif
+
  contextPrefs.validate(contextBand(now),now);
- if(!confirmed||rotaryModel.visiblePage()!=WhiteUI::Page::Suggestion)contextPrefs.clearPreview();
+ if(!confirmed||rotaryModel.page!=WhiteUI::Page::Suggestion)contextPrefs.clearPreview();
 #endif
  if(!ambientFresh)alerts.clear(Adaptive::Alerts::AmbientChanged);
- if(watch.observe(ambientFresh,s.raw,s.sampleId,now,AMBIENT_DARK_THRESHOLD,AMBIENT_LOW_IS_DARK)&&!focus.running&&!studioQuiet)alerts.add(Adaptive::Alerts::AmbientChanged,now);
+ if(watch.observe(ambientFresh,ambient.raw,sampleId,now,AMBIENT_DARK_THRESHOLD,AMBIENT_LOW_IS_DARK)&&!focus.running&&!studioQuiet)alerts.add(Adaptive::Alerts::AmbientChanged,now);
  if(focus.running||studioQuiet)alerts.clear(Adaptive::Alerts::AmbientChanged);
  // Defer non-critical alerts during menu selection or active rotation; expire after 60 s.
  int event=alerts.take(now,confirmed&&!rotary.editing&&!rotary.armed&&strcmp(rotaryModel.notice,"SAVE FAILED")&&uint32_t(now-rotaryModel.lastInput)>=1500u);
@@ -213,11 +242,11 @@ void serviceRotary(){
  rotaryModel.contextKind=0;rotaryModel.contextValue=-1;
  if(confirmed&&!pending&&!queryPending&&dial.value==actual&&strcmp(rotaryModel.notice,"SAVE FAILED")&&strcmp(rotaryModel.notice,"AMBIENT CHANGED")){
   auto p=rotaryModel.visiblePage();
-  if((p==WhiteUI::Page::Favorites||p==WhiteUI::Page::Suggestion)&&(!strcmp(rotaryModel.notice,"BRIGHTNESS APPLIED")||!strcmp(rotaryModel.notice,"ALREADY APPLIED")||!strcmp(rotaryModel.notice,"SIMULATED APPLIED"))){rotaryModel.contextKind=5;rotaryModel.contextValue=actual;}
+  if((p==WhiteUI::Page::Favorites||p==WhiteUI::Page::Suggestion)&&(!strcmp(rotaryModel.notice,"BRIGHTNESS APPLIED")||!strcmp(rotaryModel.notice,"ALREADY APPLIED")||!strcmp(rotaryModel.notice,"SIMULATED APPLIED")||!strcmp(rotaryModel.notice,"PROFILE RESTORED"))){rotaryModel.contextKind=5;rotaryModel.contextValue=actual;}
   else if(p==WhiteUI::Page::Favorites&&rotary.editing&&rotary.option>=6&&rotary.option<=8){rotaryModel.contextKind=1;rotaryModel.contextValue=ContextServices::scene(rotary.option-6);}
-  else if(p==WhiteUI::Page::Suggestion&&!rotary.editing&&!rotary.armed&&contextPrefs.previewed&&rotaryModel.notice==ContextServices::previewText(contextPrefs.previewValue)){rotaryModel.contextKind=2;rotaryModel.contextValue=contextPrefs.previewValue;}
+  else if(p==WhiteUI::Page::Suggestion&&contextPrefs.previewed&&(!rotary.editing||rotary.option==3||rotary.option==4)){rotaryModel.contextKind=2;rotaryModel.contextValue=contextPrefs.previewValue;}
   else if(p==WhiteUI::Page::Activity&&!rotary.editing&&!rotary.armed){
-   if(rotaryModel.notice==ContextServices::elapsedText(stopwatch.minutes(now))){rotaryModel.contextKind=4;rotaryModel.contextValue=stopwatch.minutes(now);}
+   if(!strncmp(rotaryModel.notice,"ELAPSED ",8)){rotaryModel.contextKind=4;rotaryModel.contextValue=stopwatch.minutes(now);}
    else if(focus.running||focus.finished){rotaryModel.contextKind=3;rotaryModel.contextValue=focus.minutes(now);}
   }
  }
@@ -254,6 +283,15 @@ void serviceRotary(){
 
 void rotate(int clicks){
 #if DIAL_ROTARY_ONLY
+#if DIAL_TIME_PAGES
+ if(clicks&&sensorHealth==ReportHardware::SensorHealth::Healthy&&displayQueue&&timeSession.locked()){
+  uint32_t t=millis();if(focus.tick(t))alerts.add(Adaptive::Alerts::FocusDone,t);stopwatch.tick(t);
+  timeSession.update(rotaryModel,rotary,focus,studioPause,stopwatch,t);
+  bool stopped=false;bool consumed=timeSession.turn(rotaryModel,rotary,focus,studioPause,stopwatch,alerts,t,ready()&&!pending&&!queryPending&&dial.value==actual,stopped);
+  if(stopped){sonicEvent(Sonic::Cue::Cancel);rotaryModel.message("TIME STOPPED",t);}
+  if(consumed)return;
+ }
+#endif
 #if DIAL_STUDIO_UX
  if(studioJournal.active)return;
  if(studioArt.active&&uint32_t(millis()-studioArt.at)>=5000u)studioArt.stop();
@@ -265,6 +303,7 @@ void rotate(int clicks){
 #endif
 #if DIAL_CALM_UX
  if(!ready()||!displayQueue||sensorHealth!=ReportHardware::SensorHealth::Healthy){rotary.cancel();return;}
+ if((pending||queryPending||dial.value!=actual)&&!rotary.brightnessMode()){rotary.cancel();return;}
  clicks=rotary.filterClicks(rotaryModel,clicks,millis());if(!clicks)return;
 #endif
 #if DIAL_SONIC_UX
@@ -278,7 +317,7 @@ void rotate(int clicks){
 
 WhiteUI::View view;MatrixExt::Frame matrixFrame;int matrixMode=0,matrixValue=0;
 void publishSnapshot(){Snapshot s;s.state=!link?State::Unavailable:pending?State::Pending:State::Confirmed;s.actual=link?actual:-1;s.desired=link?dial.value:-1;s.step=dial.step;s.recommendationEnabled=true;s.ambientValid=link&&ambientEnabled;s.raw=ambient.raw;s.classified=contextBand(clockNow)>=0;s.dark=contextBand(clockNow)==0;s.recommendation=ambient.suggested(clockNow,true,1800,true);s.sampleId=sampleId;for(int i=0;i<4;i++)s.boot[i]="WEB1"[i];const char* status=sensorHealth==ReportHardware::SensorHealth::Healthy?"OK":"STALE";for(int i=0;status[i];i++)s.sensor[i]=status[i];rotaryModel.update(s,clockNow);}
-void outputs(){view=WhiteUI::makeView(rotaryModel);auto mx=rotary.matrix(rotaryModel,clockNow,sensorHealth==ReportHardware::SensorHealth::Healthy);if(rotaryModel.confirmed()&&!rotaryModel.blank(clockNow)&&(!rotary.dir||uint32_t(clockNow-rotary.arrowAt)>=350)&&rotaryModel.contextKind&&percentOK(rotaryModel.contextValue))mx={2,rotaryModel.contextValue};if(rotaryModel.confirmed()&&rotaryModel.contextKind==8)mx={2,rotaryModel.contextValue};if(!strcmp(rotaryModel.notice,"FOCUS COMPLETE"))mx={2,0};if(pending||dial.value!=actual)mx={11,100};matrixMode=mx.mode;matrixValue=mx.value;if(mx.mode==int(MatrixExt::Mode::Bar)){matrixFrame=MatrixExt::Frame{};auto original=brightnessFrame(actual);for(int y=0;y<8;y++)for(int x=0;x<9;x++)matrixFrame.put(x,y,original.pixels[y][x]?60:0);}else matrixFrame=MatrixExt::build(MatrixExt::Mode(mx.mode),mx.value,link?MatrixExt::Link::Ready:MatrixExt::Link::Lost,ambientEnabled,ambient.raw);}
+void outputs(){view=WhiteUI::makeView(rotaryModel);auto mx=rotary.matrix(rotaryModel,clockNow,sensorHealth==ReportHardware::SensorHealth::Healthy);if(rotaryModel.confirmed()&&!rotaryModel.blank(clockNow)&&(!rotary.dir||uint32_t(clockNow-rotary.arrowAt)>=350)&&rotaryModel.contextKind&&percentOK(rotaryModel.contextValue))mx={2,rotaryModel.contextValue};if(rotaryModel.confirmed()&&rotaryModel.contextKind==8)mx={2,rotaryModel.contextValue};if(!strcmp(rotaryModel.notice,"FOCUS COMPLETE"))mx={2,0};if(pending||dial.value!=actual)mx={11,100};if(rotaryModel.confirmed()&&!rotaryModel.current.ambientValid&&(rotaryModel.visiblePage()==Page::Environment||rotaryModel.visiblePage()==Page::Trend)&&(!rotary.dir||uint32_t(clockNow-rotary.arrowAt)>=350u))mx={11,100};if(!matrixAvailable)mx={int(MatrixExt::Mode::Off),0};matrixMode=mx.mode;matrixValue=mx.value;if(mx.mode==int(MatrixExt::Mode::Bar)){matrixFrame=MatrixExt::Frame{};auto original=brightnessFrame(actual);for(int y=0;y<8;y++)for(int x=0;x<9;x++)matrixFrame.put(x,y,original.pixels[y][x]?60:0);}else matrixFrame=MatrixExt::build(MatrixExt::Mode(mx.mode),mx.value,link?MatrixExt::Link::Ready:MatrixExt::Link::Lost,ambientEnabled,ambient.raw);}
 void advance(uint32_t t){clockNow=t;if(uint32_t(t-sampleAt)>=500){sampleAt=t;++sampleId;}if(pending&&link&&uint32_t(t-pendingAt)>=180){int before=actual;actual=pendingValue;pending=false;bool restoring=studioJournal.active;studioComplete(actual);if(!restoring)rotaryModel.message("BRIGHTNESS APPLIED",t);if(before!=actual&&quietPolicy()==0&&navRate.allow(t,100u))play(Sonic::brightness(before,actual),Sonic::Navigation);}
  publishSnapshot();serviceRotary();if(link&&!pending&&actual!=dial.value){pending=true;pendingAt=t;pendingValue=dial.value;}publishSnapshot();outputs();}
 extern "C" {
@@ -291,24 +330,33 @@ void init(uint32_t t){clockNow=t;dial.sync(actual);rotaryModel.lastInput=t;publi
 void tick(uint32_t t){advance(t);}
 void motion(uint32_t t){if(link&&sensorHealth==ReportHardware::SensorHealth::Healthy)rotary.motion(rotaryModel,t);advance(t);}
 void turn(int clicks,uint32_t t){if(clicks&&link&&sensorHealth==ReportHardware::SensorHealth::Healthy)rotary.motion(rotaryModel,t);advance(t);if(clicks>12)clicks=12;if(clicks< -12)clicks=-12;rotate(clicks);advance(t);}
-void lab(int k,int v,uint32_t t){advance(t);if(k==0){bool was=link;link=v!=0;if(!link){invalidate("LINK LOST");if(was)sonicEvent(Sonic::Cue::Warning);}}if(k==1)ambientEnabled=v!=0;if(k==2&&adcOK(v)){ambient.raw=v;++sampleId;}if(k==3){bool was=sensorHealth==ReportHardware::SensorHealth::Healthy;sensorHealth=v?ReportHardware::SensorHealth::Healthy:ReportHardware::SensorHealth::Stale;if(!v){rotary.cancel();studioJournal.abort();studioArt.stop();if(was)sonicEvent(Sonic::Cue::Warning);}}advance(t);}
+void lab(int k,int v,uint32_t t){advance(t);if(k==0){bool was=link;link=v!=0;if(!link){invalidate("LINK LOST");if(was)sonicEvent(Sonic::Cue::Warning);}}if(k==1)ambientEnabled=v!=0;if(k==2&&adcOK(v)){ambient.raw=v;++sampleId;}if(k==3){bool was=sensorHealth==ReportHardware::SensorHealth::Healthy;sensorHealth=v?ReportHardware::SensorHealth::Healthy:ReportHardware::SensorHealth::Stale;if(!v){rotary.cancel();studioJournal.abort();studioArt.stop();stopAudio();if(was)sonicEvent(Sonic::Cue::Warning);}}if(k==4)matrixAvailable=v!=0;if(k==5){audioAvailable=v!=0;if(!audioAvailable){stopAudio();studioArt.stop();}}advance(t);}
 // Browser-only direct navigation, one-shot action dispatch and independent time tools.
 // These interfaces share the same state as the existing rotary controller.
 int webSelect(int p,uint32_t t){
- if(p<0||p>=13)return 0;
+ if(p<0||p>=int(Page::Count))return 0;
  advance(t);if(studioJournal.active)return 0;
+#if DIAL_TIME_PAGES
+ if(timeSession.locked())return 0;
+#endif
  if(int(rotaryModel.page)!=p){stopDecorative();studioArt.stop();contextPrefs.clearPreview();}
  rotary.cancel();rotaryModel.action({Action::Select,uint8_t(p)},t);rotaryModel.message("",t);advance(t);return 1;
 }
 int webAction(int p,int o,uint32_t t){
- if(p<=0||p>=13||p==9||o<0||o>=RotaryUI::Controller::count(Page(p)))return 0;
+ if(p<=0||p>=int(Page::Count)||p==9||o<0||o>=RotaryUI::Controller::count(Page(p)))return 0;
  advance(t);if(!link||pending||queryPending||dial.value!=actual||studioJournal.active||sensorHealth!=ReportHardware::SensorHealth::Healthy||int(rotaryModel.page)!=p)return 0;
+#if DIAL_TIME_PAGES
+ if(timeSession.locked())return 0;
+#endif
  rotary.cancel();rotary.target=Page(p);rotary.editing=true;rotary.moved=true;rotary.option=o;rotary.at=t-RotaryUI::Controller::Apply;
  if(p==8&&o<6)rotaryModel.action({Action::Favorite,uint8_t(o%3)},t);
  auto result=rotary.tick(rotaryModel,t,true,true);applyRotary(result);advance(t);return 1;
 }
 int webTurn(int sign,uint32_t t){
  advance(t);if(!link||studioJournal.active||sensorHealth!=ReportHardware::SensorHealth::Healthy||!sign)return 0;
+#if DIAL_TIME_PAGES
+ if(timeSession.locked())return 0;
+#endif
  if(rotaryModel.visiblePage()!=Page::Light&&!studioArt.active)return 0;
  rotaryModel.lastInput=t;
  if(studioArt.active){rotate(sign>0?1:-1);}
@@ -328,31 +376,45 @@ int webPreferenceSample(int band,int i){return band>=0&&band<2&&i>=0&&i<int(cont
 int webPreferenceValue(int band){return contextPrefs.get(band);}
 int webProfile(int slot,int field){if(slot<0||slot>3)return -1;auto p=slot==3?studioProfile():studioJournal.candidate(slot);if(!p.valid())return -1;switch(field){case 0:return p.brightness;case 1:return p.theme;case 2:return p.audio;case 3:return p.step;case 4:return p.ambient;case 5:return p.quiet;case 6:return p.large;case 7:return p.adaptive;case 8:case 9:case 10:return p.favorites[field-8]==255?-1:p.favorites[field-8];default:return -1;}}
 int webAudioEnabled(){return studioAudio;}
+int webMatrixAvailable(){return matrixAvailable;}
+int webAudioAvailable(){return audioAvailable;}
 int webAudioPolicy(){return quietPolicy();}
 int webAudioPriority(){return audioPriority;}
-int webAudioSet(int on,uint32_t t){advance(t);if(on!=0&&on!=1)return 0;if(studioJournal.active||!link||pending||dial.value!=actual||sensorHealth!=ReportHardware::SensorHealth::Healthy)return 0;if(studioAudio!=bool(on)){studioAudio=on;if(!on)stopAudio();rotaryModel.message(on?"AUDIO ON":"AUDIO MUTED",t);}advance(t);return 1;}
+int webAudioSet(int on,uint32_t t){advance(t);if(on!=0&&on!=1)return 0;if(studioJournal.active||!link||pending||dial.value!=actual||sensorHealth!=ReportHardware::SensorHealth::Healthy)return 0;if(studioAudio!=bool(on)){studioAudio=on;if(!on){stopAudio();studioArt.stop();}rotaryModel.message(on?"AUDIO ON":"AUDIO MUTED",t);}advance(t);return 1;}
 int webNote(){return studioArt.active?studioArt.note:-1;}
 int webArtExit(uint32_t t){advance(t);if(!studioArt.active)return 0;studioArt.stop();if(audioPriority==Sonic::Navigation)stopAudio();rotaryModel.message("SOUND SCULPTURE CLOSED",t);advance(t);return 1;}
 // Stopwatch pause/resume retains elapsed time; reset is explicit. 99-minute bound.
 int webTime(int action,int minutes,uint32_t t){
  advance(t);
+#if DIAL_TIME_PAGES
+ if(action==0&&!stopwatch.running&&stopwatch.held>=ContextServices::Stopwatch::Limit)return 0;
+ if(timeSession.locked()){
+  if(timeSession.owner==TimeUI::Session::Timer){if(action!=3&&action!=4)return 0;}
+  else if(action!=0&&action!=1)return 0;
+  if(action==4||action==1){timeSession.owner=TimeUI::Session::None;timeSession.result=false;rotaryModel.timeLocked=false;}
+  else if(timeSession.result){timeSession.owner=TimeUI::Session::None;timeSession.result=false;rotaryModel.timeLocked=false;}
+ }
+#endif
  switch(action){
  case 0:if(!stopwatch.running&&stopwatch.held>=ContextServices::Stopwatch::Limit)return 0;stopwatch.toggle(t);break;
  case 1:stopwatch=ContextServices::Stopwatch{};break;
- case 2:if(focus.running||studioPause.paused()||!focus.start(minutes,t))return 0;focusOriginalSpan=focus.span;studioPause.clear();alerts.clear(Adaptive::Alerts::FocusDone);break;
+ case 2:if(focus.running||studioPause.paused()||stopwatch.running||!focus.start(minutes,t))return 0;timeSession.resetTimer();focusOriginalSpan=focus.span;studioPause.clear();alerts.clear(Adaptive::Alerts::FocusDone);break;
  case 3:if(!studioPause.toggle(focus,t))return 0;break;
- case 4:focus.cancel();studioPause.clear();alerts.clear(Adaptive::Alerts::FocusDone);break;
+ case 4:focus.cancel();studioPause.clear();timeSession.resetTimer();alerts.clear(Adaptive::Alerts::FocusDone);break;
  default:return 0;
  }advance(t);return 1;
 }
 uint32_t webFocusSpan(){return focusOriginalSpan;}
 uint32_t webElapsed(){return stopwatch.elapsed(clockNow);}
-uint32_t webRemaining(){if(studioPause.paused())return studioPause.remaining;if(!focus.running)return 0;uint32_t e=clockNow-focus.started;return e>=focus.span?0:focus.span-e;}
+int webTimeLocked(){return rotaryModel.timeLocked;}
+int webTimeState(){return rotaryModel.timeState;}
+int webTimerStopped(){return timeSession.timerStopped;}
+uint32_t webRemaining(){if(timeSession.timerStopped&&!focus.running&&!studioPause.paused()&&!focus.finished)return timeSession.stoppedRemaining;if(studioPause.paused())return studioPause.remaining;if(!focus.running)return 0;uint32_t e=clockNow-focus.started;return e>=focus.span?0:focus.span-e;}
 int webFinished(){return focus.finished;}
 int get(int k){switch(k){case 0:return int(rotaryModel.page);case 1:return actual;case 2:return dial.value;case 3:return dial.step;case 4:return rotaryModel.settings.theme;case 5:return rotary.editing;case 6:return rotary.armed;case 7:return rotary.option;case 8:return view.ring;case 9:return view.gauge;case 10:return int(view.glyph);case 11:return int(view.tone);case 12:return int(view.footerTone);case 13:return int(view.ringTone);case 14:return matrixMode;case 15:return matrixValue;case 16:return int(rotaryModel.current.state);case 17:return audioRevision;case 18:return audioPattern.count;case 19:return focus.minutes(clockNow);case 20:return stopwatch.minutes(clockNow);case 21:return studioArt.active;case 22:return rotaryModel.blank(clockNow);case 23:return view.frame.graph;case 24:return view.frame.count;case 25:return rotaryModel.settings.large;case 26:return studioPause.paused();case 27:return studioDNA.enabled;case 28:return studioQuiet;case 29:return focus.running;case 30:return stopwatch.running;case 31:return rotaryModel.settings.autoHome;case 32:return rotaryModel.settings.idle;case 33:return rotaryModel.stats.changes;case 34:return watch.enabled;case 35:return studioJournal.active;case 36:return studioJournal.capsule[0].brightness;case 37:return studioJournal.capsule[1].brightness;case 38:return contextBand(clockNow);case 39:return contextPrefs.get(contextBand(clockNow));case 40:return int(clockNow-rotary.at);case 41:return rotary.moved;default:return 0;}}
 const char* text(int k){switch(k){case 0:return view.frame.heading;case 1:return view.frame.value;case 2:return view.frame.subtitle;case 3:return view.frame.detail;case 4:return view.frame.footer;case 5:return rotaryModel.notice;default:return "";}}
-int menuCount(int p){return p>=0&&p<13?RotaryUI::Controller::count(Page(p)):0;}
-const char* menuLabel(int p,int i){return p>=0&&p<13?RotaryUI::Controller::label(Page(p),i):"";}
+int menuCount(int p){return p>=0&&p<int(Page::Count)?RotaryUI::Controller::count(Page(p)):0;}
+const char* menuLabel(int p,int i){return p>=0&&p<int(Page::Count)?RotaryUI::Controller::label(Page(p),i):"";}
 int pixel(int i){return i>=0&&i<72?matrixFrame.pixels[i/9][i%9]:0;}
 int sample(int i){return i>=0&&i<view.frame.count?view.frame.samples[i]:0;}
 int audioHz(int i){return i>=0&&i<audioPattern.count?audioPattern.notes[i].hz:0;}

@@ -1,0 +1,7 @@
+Recovered exact previous Hardware Handover ZIP. Changed firmware files retained in reference/previous_time_release. Original five ZIPs, internal report, Receiver code, motor-review files, original renderer, media and wiring untouched. Earlier web preserved at reference/previous_web. New active Sender files:
+firmware/AccessibleDial/Sender_v3/include/rotary_ui.h
+firmware/AccessibleDial/Sender_v3/include/white_ui_core.h
+firmware/AccessibleDial/Sender_v3/include/white_ui_view.h
+firmware/AccessibleDial/Sender_v3/platformio.ini
+firmware/AccessibleDial/Sender_v3/src/main.cpp
+Added: Sender_v3/include/time_session.h, time_validation tests.

@@ -8,6 +8,7 @@ with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),args=['--no-sandbox'])
  page=b.new_page(viewport={'width':1440,'height':1000});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
  page.set_content(html);page.wait_for_function("document.querySelector('#ready').textContent.includes('VIRTUAL ONLY')")
+ page.locator("#shortcutMode").check()
  def select(n):page.locator(f'[data-screen="{n}"]').click()
  def tab(n):page.locator(f'[data-tab="{n}"]').click()
  def text(n):return page.locator('#'+n).text_content()

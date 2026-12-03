@@ -146,6 +146,10 @@ Studio::Journal studioJournal;
 Studio::DNA studioDNA;
 Studio::Sculpture studioArt;
 Studio::Pause studioPause;
+#if DIAL_TIME_PAGES
+#include "time_session.h"
+TimeUI::Session timeSession;
+#endif
 bool studioQuiet=false,studioRestoreCue=false;
 #if defined(DIAL_FEATURES_UX) && DIAL_FEATURES_UX
 #include "quiet_policy.h"
@@ -815,7 +819,11 @@ void studioAction(int action,uint32_t now){
 #endif
  sonicEvent(Sonic::Cue::Trout);rotaryModel.message("SIGNATURE REQUEST",now);return;
  case 13:rotary.cancel();rotaryModel.action({WhiteUI::Action::Home,0},now);rotary.target=WhiteUI::Page::Light;rotary.armed=true;rotary.at=now;rotaryModel.message("STOP TO ENTER",now);return;
- case 14:if(!studioPause.toggle(focus,now)){rotaryModel.message("NO RUNNING FOCUS",now);sonicEvent(Sonic::Cue::Warning);return;}rotaryModel.message(studioPause.paused()?"FOCUS PAUSED":"FOCUS RESUMED",now);break;
+ case 14:
+#if DIAL_TIME_PAGES
+ if(!stopwatch.running&&timeSession.resume(focus,studioPause,now)){alerts.clear(Adaptive::Alerts::FocusDone);rotaryModel.message("TIMER RESUMED",now);break;}
+#endif
+ if(!studioPause.toggle(focus,now)){rotaryModel.message("NO RUNNING FOCUS",now);sonicEvent(Sonic::Cue::Warning);return;}rotaryModel.message(studioPause.paused()?"FOCUS PAUSED":"FOCUS RESUMED",now);break;
 #if defined(DIAL_FEATURES_UX) && DIAL_FEATURES_UX
  case 17:studioAudio=!studioAudio;syncQuietPolicy();
 #if DIAL_HANDOVER_UX
@@ -860,7 +868,11 @@ void applyRotary(RotaryUI::Result result){
 #if DIAL_ADAPTIVE_UX
  if(confirmed){uint32_t now=millis();
 #if DIAL_CONTEXT_UX
-  if(result.kind==I::StopwatchToggle){stopwatch.toggle(now);rotaryModel.message(stopwatch.running?"STOPWATCH STARTED":"STOPWATCH STOPPED",now);sonicEvent(Sonic::Cue::Applied);return;}
+  if(result.kind==I::StopwatchToggle){
+#if DIAL_TIME_PAGES
+ if(focus.running||studioPause.paused()){rotaryModel.message("TIMER ACTIVE",now);return;}
+#endif
+ stopwatch.toggle(now);rotaryModel.message(stopwatch.running?"STOPWATCH STARTED":"STOPWATCH STOPPED",now);sonicEvent(Sonic::Cue::Applied);return;}
   if(result.kind==I::StopwatchStatus){rotaryModel.message(ContextServices::elapsedText(stopwatch.minutes(now)),now);return;}
   const int band=contextBand(now);
   if(result.kind==I::Teach){if(contextPrefs.teach(band,actual)){rotaryModel.message("PREFERENCE TAUGHT",now);sonicEvent(Sonic::Cue::Applied);}else{rotaryModel.message("WAIT FOR SENSOR",now);sonicEvent(Sonic::Cue::Warning);}return;}
@@ -878,12 +890,22 @@ void applyRotary(RotaryUI::Result result){
    dial.sync(v);rotaryModel.message("BRIGHTNESS REQUEST",now);return;
   }
 #endif
-  if(result.kind==I::FocusStart){if(focus.start(result.value,now)){
+  if(result.kind==I::FocusStart){
+#if DIAL_TIME_PAGES
+ if(focus.running||studioPause.paused()||stopwatch.running){rotaryModel.message("TIME TOOL ALREADY ACTIVE",now);return;}
+#endif
+ if(focus.start(result.value,now)){
+#if DIAL_TIME_PAGES
+ timeSession.resetTimer();
+#endif
 #if DIAL_STUDIO_UX
  studioPause.clear();
 #endif
 alerts.clear(Adaptive::Alerts::FocusDone);rotaryModel.message(Adaptive::focusText(focus,now),now);sonicEvent(Sonic::Cue::Applied);}return;}
   if(result.kind==I::FocusCancel){focus.cancel();
+#if DIAL_TIME_PAGES
+ timeSession.resetTimer();
+#endif
 #if DIAL_STUDIO_UX
  studioPause.clear();
 #endif
@@ -959,6 +981,10 @@ void serviceRotary(){
 #endif
 #if DIAL_CONTEXT_UX
  stopwatch.tick(now);
+#if DIAL_TIME_PAGES
+ timeSession.update(rotaryModel,rotary,focus,studioPause,stopwatch,now);
+#endif
+
  contextPrefs.validate(contextBand(now),now);
 #if DIAL_HANDOVER_UX
  if(!ready()||!healthy||pending||dial.value!=actual||rotaryModel.page!=WhiteUI::Page::Suggestion)contextPrefs.clearPreview();
@@ -1074,6 +1100,15 @@ void serviceRotaryMatrix(){
 #endif
 void rotate(int clicks){
 #if DIAL_ROTARY_ONLY
+#if DIAL_TIME_PAGES
+ if(clicks&&sensorHealth==ReportHardware::SensorHealth::Healthy&&displayQueue&&timeSession.locked()){
+  uint32_t t=millis();if(focus.tick(t))alerts.add(Adaptive::Alerts::FocusDone,t);stopwatch.tick(t);
+  timeSession.update(rotaryModel,rotary,focus,studioPause,stopwatch,t);
+  bool stopped=false;bool consumed=timeSession.turn(rotaryModel,rotary,focus,studioPause,stopwatch,alerts,t,ready()&&!pending&&!queryPending&&dial.value==actual,stopped);
+  if(stopped){sonicEvent(Sonic::Cue::Cancel);rotaryModel.message("TIME STOPPED",t);}
+  if(consumed)return;
+ }
+#endif
 #if DIAL_STUDIO_UX
  if(studioJournal.active)return;
  if(studioArt.active&&uint32_t(millis()-studioArt.at)>=5000u)studioArt.stop();
@@ -1176,7 +1211,11 @@ void serviceSensor(){
 #endif
   }
   rotaryAngle.value=50;rotaryAngle.step=bright?dial.step:10;
-  if(!angleInput.update(rotaryAngle,sample.raw,sample.at,ready()&&displayQueue,ANGLE_REVERSED,clicks)){rotary.cancel();rotaryMotion.clear();}
+  if(!angleInput.update(rotaryAngle,sample.raw,sample.at,(ready()
+#if DIAL_TIME_PAGES
+ ||timeSession.locked()
+#endif
+ )&&displayQueue,ANGLE_REVERSED,clicks)){rotary.cancel();rotaryMotion.clear();}
   else {
    if(rotaryMotion.moved(sample.raw)){
 #if DIAL_SONIC_UX

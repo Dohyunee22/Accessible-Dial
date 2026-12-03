@@ -5,6 +5,7 @@ root=Path(__file__).resolve().parents[1];out=Path(os.environ.get('SCREENSHOT_DIR
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),args=['--no-sandbox']);page=b.new_page(viewport={'width':1440,'height':1000});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
  page.set_content((root/'site/index.html').read_text());page.wait_for_function("document.querySelector('#ready').textContent.includes('VIRTUAL ONLY')")
+ page.locator("#shortcutMode").check()
  def select(n):page.locator(f'[data-screen="{n}"]').click()
  def action(v):page.locator('#actions').get_by_role('button',name=v,exact=True).click()
  select(4);action('현재 밝기 학습');assert '75%' in page.locator('#featureDetail').inner_text();assert page.locator('#featureDetail .sample-row').count()==1;page.screenshot(path=str(out/'preference.png'),full_page=True)

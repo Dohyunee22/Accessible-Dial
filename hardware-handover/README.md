@@ -1,58 +1,27 @@
-# Accessible Dial — Hardware Integration
+# Accessible Dial — Persistent Time Edition
 
-Adaptive Multimodal IoT Interface
-Bauhaus White Edition | December 2026
+December 2026 · Hardware integration candidate
 
-## System Architecture
+Independent Timer and Stopwatch screens follow Light in the rotary navigation sequence. Time remains visible while running, with MM:SS updates, bidirectional stop, retained results, natural countdown completion, and a 700 ms input guard.
 
-- ESP32-S3 Sender
-- ESP32 Receiver
-- AS5600 rotary input
-- GC9A01 circular LCD
-- MQTT state synchronization
-- LED Matrix and sonic feedback
-- Unified rotary state machine
-
-## Integrated Features
-
-- 13 LCD pages
-- 77 menu entries
-- 15 logical Matrix patterns
-- Continuous brightness control
-- Context-aware personalization
-- Adaptive Dial DNA
-- Focus timer and stopwatch
-- Time Capsule and Recall
-- Sound Sculpture
-- Accessibility themes
-- Read-only Node-RED monitoring
-
-## Software Validation
-
-- 77 menu labels verified
-- 76 non-Light menu selection paths
-- 100,000 logical state observation cases
-- 11 semantic LCD projections
-- Historical regression validation
-
-Host-side results only.
-
-## Implementation Status
-
-Software integration candidate completed.
-Target compilation, physical verification,
-active haptic integration and performance
-measurements remain pending.
+- 15 LCD pages, 87 menu entries, 15 logical matrix patterns
+- Timer: 5, 15, 25, 45 minutes; pause/stop, resume, reset
+- Stopwatch: start, stop, resume, reset; existing 99-minute limit
+- One active time tool at a time; legacy Activity routes share state
+- Sender: `esp32s3_rotary_time`; Receiver: `esp32dev_rotary_handover`
+- Host, WASM and Chromium validation passed; target compilation, physical verification and active haptic integration remain pending
 
 ## Resources
 
-- [Hardware scope](docs/HARDWARE_AND_SCOPE_KR.md)
+- [Start here](START_HERE_KR.md)
 - [Rotary manual](docs/ROTARY_MANUAL_KR.md)
+- [Hardware scope](docs/HARDWARE_AND_SCOPE_KR.md)
 - [Integration contract](docs/HANDOFF_CONTRACT_KR.md)
-- [Acceptance criteria](docs/ACCEPTANCE_KR.md)
-- [Validation results](validation/HOST_RESULTS.txt)
-- [Web simulator](web/white-studio-minimal/)
-- [Brand media](media/)
+- [Acceptance checklist](docs/ACCEPTANCE_KR.md)
+- [Host validation](validation/TIME_HOST_RESULTS.txt)
+- [Web core validation](validation/TIME_WASM_RESULTS.txt)
+- [Browser validation](validation/TIME_BROWSER_RESULTS.txt)
+- [Target build status](validation/TARGET_BUILD_STATUS.txt)
+- [Web source](web/white-studio-minimal/)
 
-Internal reports and original archives
-are excluded from this public edition.
+This public distribution excludes internal reports, original archives and private reference copies. The web simulator is not a live hardware controller. Historical validation records describe their own versions.

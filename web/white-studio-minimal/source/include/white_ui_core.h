@@ -6,6 +6,9 @@
 #include <string.h>
 #include <stdio.h>
 
+#ifndef DIAL_TIME_PAGES
+#define DIAL_TIME_PAGES 0
+#endif
 namespace WhiteUI {
 
 enum class State : uint8_t {
@@ -16,7 +19,11 @@ enum class Page : uint8_t {
     Light, Environment, Trend, Control,
     Suggestion, Network, Sensor, Accessibility,
     Favorites, Activity, Performance, System,
-    Guide, Count
+    Guide,
+#if DIAL_TIME_PAGES
+    Timer, Stopwatch,
+#endif
+    Count
 };
 
 enum class Action : uint8_t {
@@ -398,6 +405,10 @@ public:
     uint8_t contextKind=0; int contextValue=-1;
 #endif
 
+#if DIAL_TIME_PAGES
+    bool timeLocked=false; uint32_t timeSeconds=0; uint8_t timeState=0; // 0 ready, 1 running, 2 paused, 3 complete/limit, 4 stopped
+    int timeProgress=0;
+#endif
     uint64_t uptime = 0;
 
     uint32_t lastInput = 0;
@@ -451,6 +462,9 @@ public:
         }
 
         if (settings.autoHome &&
+#if DIAL_TIME_PAGES
+            page!=Page::Timer && page!=Page::Stopwatch &&
+#endif
             elapsed(now, lastInput) >= 15000u) {
             page = Page::Light;
         }
@@ -627,6 +641,9 @@ public:
     }
 
     Page visiblePage() const {
+#if DIAL_TIME_PAGES
+        if(timeLocked&&(page==Page::Timer||page==Page::Stopwatch))return page;
+#endif
 
         if (current.state == State::Unavailable ||
             current.state == State::Pending) {
@@ -643,6 +660,9 @@ public:
     bool blank(uint32_t now) const {
 
         return settings.idle &&
+#if DIAL_TIME_PAGES
+               page!=Page::Timer && page!=Page::Stopwatch &&
+#endif
                confirmed() &&
                !notice[0] &&
                elapsed(now, lastInput) >= 60000u;
@@ -958,6 +978,21 @@ inline Frame makeFrame(const Model& m) {
 #endif
         break;
 
+#if DIAL_TIME_PAGES
+    case Page::Timer: case Page::Stopwatch: {
+        const bool timer=m.visiblePage()==Page::Timer;
+        put(f.heading,timer?"TIMER":"STOPWATCH");
+        unsigned n=m.timeSeconds; if(n>5999u)n=5999u;
+        unsigned mm=n/60u,ss=n%60u;
+        char digits[]={char('0'+mm/10),char('0'+mm%10),':',char('0'+ss/10),char('0'+ss%10),0};
+        put(f.value,digits);
+        const char* states[]={"READY","RUNNING","PAUSED","COMPLETE","STOPPED"};
+        put(f.subtitle, m.timeState==3&&!timer?"LIMIT REACHED":states[m.timeState<=4?m.timeState:0]);
+        put(f.detail,timer?"COUNTDOWN / MIN:SEC":"ELAPSED / MIN:SEC");
+        put(f.footer,m.timeLocked?(m.timeState==1||m.timeState==2?"TURN L/R TO STOP":"TURN TO BROWSE"):"ROTATE TO BROWSE");
+        break;
+    }
+#endif
     case Page::Activity:
 
         put(f.heading, "ACTIVITY");

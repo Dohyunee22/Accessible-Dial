@@ -1,0 +1,1 @@
+PASS: Original header and footer HTML, gallery board, both Studio Groove MP4s byte-identical to supplied release. Embedded WASM matches external binary.

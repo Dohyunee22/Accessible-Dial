@@ -38,6 +38,10 @@ struct Controller {
  CalmInput::Gate nav;
  int filterClicks(Model& m,int clicks,uint32_t now){if(clicks)motion(m,now);return nav.filter(clicks,now,brightnessMode());}
  static int count(Page p){
+#if DIAL_TIME_PAGES
+ if(p==Page::Timer)return 7;
+ if(p==Page::Stopwatch)return 3;
+#endif
 #if DIAL_STUDIO_UX
  switch(p){case Page::Control:return 6;case Page::Accessibility:
 #if defined(DIAL_FEATURES_UX) && DIAL_FEATURES_UX
@@ -45,11 +49,15 @@ struct Controller {
 #else
  return 10;
 #endif
- case Page::Favorites:return 15;case Page::Trend:return 5;case Page::Performance:return 3;case Page::Activity:return 12;case Page::Guide:return 6;case Page::System:return 8;default:break;}
+ case Page::Favorites:return 15;case Page::Trend:return 5;case Page::Performance:return 3;case Page::Activity:return 12;case Page::Guide:return 6;case Page::System:return 10;default:break;}
 #endif
  switch(p){case Page::Light:return 1;case Page::Control:return 3;case Page::Suggestion:return DIAL_CONTEXT_UX?6:2;case Page::Network:return 2;case Page::Accessibility:return 8;case Page::Favorites:return DIAL_CONTEXT_UX?9:6;case Page::Activity:return DIAL_CONTEXT_UX?10:DIAL_ADAPTIVE_UX?6:2;case Page::Performance:case Page::Trend:return 2;case Page::System:return DIAL_ADAPTIVE_UX?7:5;case Page::Guide:return DIAL_SONIC_UX?3:2;default:return 0;}}
  static const char* label(Page p,int n){
   if(n<0||n>=count(p))return "INVALID OPTION";
+#if DIAL_TIME_PAGES
+  if(p==Page::Timer){const char* a[]={"CANCEL","START 5 MIN","START 15 MIN","START 25 MIN","START 45 MIN","RESUME TIMER","RESET TIMER"};return a[n];}
+  if(p==Page::Stopwatch){const char* a[]={"CANCEL","START / RESUME","RESET STOPWATCH"};return a[n];}
+#endif
 #if DIAL_STUDIO_UX
   // Existing indices never move. Extended actions use one bounded table.
   if(p==Page::Control&&n>=3&&n<6){const char* a[]={"TOGGLE DIAL DNA","DIAL DNA STATUS","CANCEL"};return a[n-3];}
@@ -62,6 +70,7 @@ struct Controller {
   if(p==Page::Performance&&n==2)return "INTERACTION RHYTHM";
   if(p==Page::Activity&&n>=10&&n<12)return n==10?"RESET STOPWATCH":"PAUSE RESUME FOCUS";
   if(p==Page::System&&n==7)return "QUICK HOME";
+  if(p==Page::System&&n>=8&&n<=9)return n==8?"MATRIX STATUS":"AUDIO STATUS";
   if(p==Page::Guide&&n>=3&&n<6){const char* a[]={"SOUND SCULPTURE","SIGNATURE PREVIEW","QUICK HOME"};return a[n-3];}
 #endif
   switch(p){
@@ -89,7 +98,11 @@ struct Controller {
    int n=int(Page::Count); int v=(int(m.page)+clicks%n+n)%n;
 #if defined(DIAL_FEATURES_UX) && DIAL_FEATURES_UX
    // Activity adjacent to Light; stable page IDs and existing renderers preserved.
-   static const Page order[]={Page::Light,Page::Activity,Page::Environment,Page::Control,Page::Suggestion,Page::Network,Page::Accessibility,Page::Guide,Page::Favorites,Page::Trend,Page::Performance,Page::Sensor,Page::System};
+   static const Page order[]={Page::Light,
+#if DIAL_TIME_PAGES
+ Page::Timer,Page::Stopwatch,
+#endif
+ Page::Activity,Page::Environment,Page::Control,Page::Suggestion,Page::Network,Page::Accessibility,Page::Guide,Page::Favorites,Page::Trend,Page::Performance,Page::Sensor,Page::System};
    int i=0;while(i<n&&order[i]!=m.page)++i;if(i==n)i=0;v=int(order[(i+clicks%n+n)%n]);
 #endif
    m.action({Action::Select,uint8_t(v)},now); target=m.page;armed=count(target)>0;
@@ -103,6 +116,9 @@ struct Controller {
   m.message(label(target,option),now);return {};
  }
  Result tick(Model& m,uint32_t now,bool allowed,bool confirmed){
+#if DIAL_TIME_PAGES
+  if(m.timeLocked){cancel();return {};}
+#endif
   if(!allowed){cancel();return {};}
 #if DIAL_STUDIO_UX
   if(!strcmp(m.notice,"SAVE FAILED")){cancel();return {};}
@@ -117,6 +133,14 @@ struct Controller {
   if(!moved){if(uint32_t(now-at)>=Exit){cancel();m.message("ROTATE TO BROWSE",now);}return {};}
   if(uint32_t(now-at)<Apply)return {};
   const Page p=target;int o=option;cancel();
+#if DIAL_TIME_PAGES
+  if(p==Page::Timer||p==Page::Stopwatch){
+   if(!o){m.message("CANCELLED",now);return {};}
+   if(!confirmed){m.message("NO ACTION / WAIT",now);return {};}
+   if(p==Page::Timer){const int mins[]={0,5,15,25,45};if(o<=4)return {Intent::FocusStart,mins[o]};if(o==5)return {Intent::StudioAction,14};return {Intent::FocusCancel,0};}
+   return o==1?Result{Intent::StopwatchToggle,0}:Result{Intent::StudioAction,10};
+  }
+#endif
 #if DIAL_STUDIO_UX
   // Every new option is confirmed, one-shot, and rejects unavailable state.
   int studio=-1;
@@ -132,6 +156,7 @@ struct Controller {
   else if(p==Page::Activity&&o>=10)studio=o==10?10:14;
   else if(p==Page::Guide&&o>=3)studio=o==3?11:o==4?12:13;
   else if(p==Page::System&&o==7)studio=13;
+  else if(p==Page::System&&o>=8)studio=o==8?18:19;
   if(studio>=0){if(studio==99){m.message("CANCELLED",now);return {};}if(confirmed)return {Intent::StudioAction,studio};m.message("NO ACTION / WAIT",now);return {};}
   if(!confirmed&&p!=Page::Network){m.message("NO ACTION / WAIT",now);return {};}
 #endif
@@ -156,6 +181,9 @@ struct Controller {
   if(dir&&uint32_t(now-arrowAt)<350u)return {dir>0?10:9,100};
   if(!strcmp(m.notice,"SAVE FAILED"))return {11,100};
   int v=percentOK(m.current.actual)?m.current.actual:0;
+#if DIAL_TIME_PAGES
+  if(m.timeLocked){unsigned n=m.page==Page::Timer?(m.timeSeconds+59u)/60u:m.timeSeconds/60u;return {2,int(n>99u?99u:n)};}
+#endif
   if(uint32_t(now-m.lastInput)>=10000u)return v==0?Matrix{14,0}:Matrix{12,100};
   switch(m.visiblePage()){
    case Page::Light:return {0,v};
@@ -166,6 +194,9 @@ struct Controller {
    case Page::Sensor:return {13,100};
    case Page::Accessibility:return {m.settings.theme==1?7:m.settings.theme==2?6:4,100};
    case Page::Favorites:{int f=m.settings.favorites[m.favoriteIndex<3?m.favoriteIndex:0];return percentOK(f)?Matrix{2,f}:Matrix{11,100};}
+#if DIAL_TIME_PAGES
+   case Page::Timer: case Page::Stopwatch:return {2,int(m.timeSeconds/60u>99u?99u:m.timeSeconds/60u)};
+#endif
    case Page::Activity:return {2,int(m.stats.changes>100?100:m.stats.changes)};
    case Page::Performance:return m.stats.settleCount?Matrix{5,100}:Matrix{11,100};
    case Page::System:return {1,v};

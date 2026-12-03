@@ -511,3 +511,51 @@ Software integration and host validation completed.
 ESP32 target compilation, physical testing,
 active haptic integration and final performance
 measurements remain pending.
+
+---
+
+<!-- PERSISTENT_TIME_START -->
+## Persistent Time Edition — December 2026
+
+The latest Accessible Dial implementation introduces
+independent Timer and Stopwatch screens accessible
+directly through the rotary interface.
+
+| Component | Current implementation |
+|---|---|
+| LCD interface | 15 pages |
+| Rotary navigation | 87 menu entries |
+| LED Matrix | 15 logical patterns |
+| Timer | 5, 15, 25 and 45 minutes |
+| Stopwatch | Start, stop, resume and reset |
+| Active time display | Persistent MM:SS |
+| Stop interaction | Bidirectional rotation |
+| Input protection | 700 ms |
+| State management | Unified rotary state machine |
+
+### Validation
+
+- 87 menu labels verified
+- 86 non-Light menu routes checked
+- 20,000 deterministic virtual input events
+- Persistent time display and completion tests
+- Bidirectional stop and retained result tests
+- Chromium desktop and mobile verification
+
+### Latest Resources
+
+- [Hardware integration](hardware-handover/)
+- [Rotary manual](hardware-handover/docs/ROTARY_MANUAL_KR.md)
+- [Host validation](hardware-handover/validation/TIME_HOST_RESULTS.txt)
+- [WebAssembly validation](hardware-handover/validation/TIME_WASM_RESULTS.txt)
+- [Browser validation](hardware-handover/validation/TIME_BROWSER_RESULTS.txt)
+- [Web application source](web/white-studio-minimal/)
+- [Live demonstration](https://accessible-dial-white.netlify.app/)
+
+### Development Status
+
+Software integration and host validation completed.
+Target compilation, physical verification and
+active haptic integration remain pending.
+
+<!-- PERSISTENT_TIME_END -->

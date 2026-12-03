@@ -1,0 +1,10 @@
+PASS: 15 pages / 87 labels; real shared Timer/Stopwatch service, dwell start, 61s/long holds, link-loss local display and stop, both turn directions, burst guard, resume, completion and 99m limit, uint32 wrap
+PASS: 87 labels; 86 physical-order host menu paths and blocked-state repetitions
+PASS: new and inherited explicit action mappings
+PASS: menu label retained across notice expiry and motion-extended dwell; one-shot execution
+PASS: storage error cannot be hidden by active menu label
+PASS: 11 real LCD View semantic projections, pending and unavailable override
+PASS: preference preview to approval stays on Suggestion and consumes only explicit second selection
+PASS: gradual ambient transition across deadband preserves established baseline
+PASS: receiver capability flags; unknown, unavailable and simulation cannot claim hardware playback
+PASS: 100000 logical observation cases, freshness wrap, no motor API and no false live-confirmed status
