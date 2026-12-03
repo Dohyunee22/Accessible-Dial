@@ -420,3 +420,14 @@ integration remain pending.
 The browser is a virtual lab, not a live hardware controller.
 
 <!-- END-CALM-STUDIO-RELEASE -->
+
+<!-- STUDIO-GROOVE-MEDIA -->
+## Studio Groove — Brand Films
+
+- [White Studio virtual lab](https://accessible-dial-white.netlify.app/) — Design Gallery
+- [Landscape / 16:9](web/white-studio-minimal/site/assets/media/studio-groove-16x9.mp4)
+- [Portrait / 9:16](web/white-studio-minimal/site/assets/media/studio-groove-9x16.mp4)
+- [Web project](web/white-studio-minimal/README.md) · [Firmware release](release-notes/calm-studio/README.md)
+
+Original brand films; not physical hardware demonstrations.
+<!-- END-STUDIO-GROOVE-MEDIA -->
