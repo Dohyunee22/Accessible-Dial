@@ -1,4 +1,4 @@
-# Accessible Dial — Calm Studio / White Studio Minimal
+# Accessible Dial — Calm Studio / White Studio Concept Interface
 
 Integrated release candidate: rotary-only adaptive multimodal IoT interface and companion firmware-core-driven browser lab. This is an AI-assisted development snapshot, not a validated production device.
 
@@ -14,12 +14,15 @@ Integrated release candidate: rotary-only adaptive multimodal IoT interface and 
 ## Scope and provenance
 Firmware source: AccessibleDial_Master_Calm_Studio.zip (1,045 original files). The public copy includes all 154 files of the active AccessibleDial tree, haptic review source (without compiled host binaries), context/hardening test dependencies, selected version entry notes and the host script. Two config.h files substitute the TEST-NET-1 documentation address 192.0.2.1 for the original private broker address. Credentials remain blank. All other included firmware files match the original archive byte-for-byte. The complete original master is retained separately; historical duplicate trees, internal audit logs, raw archive files and generated host binaries are not public. The haptic review is not a verified motor driver implementation.
 
-Web source: AccessibleDial_White_Studio_Minimal.zip plus Studio Groove media gallery update. The original core.wasm, C++ source and gallery PNG are unchanged. Includes original gallery PNG, source, WASM, HTML, tests, build script and integrity manifest. The gallery image matches the user-supplied PNG exactly.
+Web source: AccessibleDial_White_Studio_Minimal.zip plus Studio Groove media gallery update. The Concept Interface changes the browser C++ bridge, WASM and HTML; original firmware headers, gallery PNG and both MP4s remain unchanged. Includes original gallery PNG, source, WASM, HTML, tests, build script and integrity manifest. The gallery image matches the user-supplied PNG exactly.
 
 ## Verification status
-Host regression and Node WASM tests rerun on the public copy. Earlier browser reports are retained; see the new media validation report for the gallery update. Target ESP32 compile, hardware timing, real sensor/MQTT/actuator behaviour and Netlify deployment are not verified. No actual device is controlled by the browser. Publication requires team authorization and permission to share the included material. Do not expose a broker or use the lab as proof of physical safety.
+Host regression and Node WASM tests rerun on the public copy. Earlier reports are retained; see web tests/CONCEPT_RESULTS.txt for the new browser-only interface validation. Target ESP32 compile, hardware timing, real sensor/MQTT/actuator behaviour and Netlify deployment are not verified. No actual device is controlled by the browser. Publication requires team authorization and permission to share the included material. Do not expose a broker or use the lab as proof of physical safety.
 
 ## Build/test
 Host: `cd firmware/calm-studio/AccessibleDial && bash calm_validation/run_checks.sh`.
 Web: `cd web/white-studio-minimal && node tests/test_core.cjs`.
 See each source README for dependencies and limitations. Deploy only the web `site/` directory.
+
+## Concept Interface update
+Separate Stopwatch and Timer tabs, direct grouped control navigation, and eight live virtual concept states. The original physical rotary-only firmware is preserved.
