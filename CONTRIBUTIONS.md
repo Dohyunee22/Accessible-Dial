@@ -1,68 +1,23 @@
-# Project Contributions
+# Contributions and responsibility
 
-## Team Structure
+**Project:** Accessible Dial · two-person course project
+**Milestone:** White & Blocks software integration candidate, 2026-12-03
 
-Accessible Dial is a two-person embedded systems
-project with separate software and hardware roles.
+## @Dohyunee22 — Software & Interface Integration Lead
 
-## My Responsibilities
+| Area | Responsibility for the current milestone | Evidence |
+|---|---|---|
+| Product direction | Expanded concept, feature requirements and interaction priorities | [Case study](docs/portfolio/ENGINEERING_CASE_STUDY.md) |
+| System design | Sender/Receiver separation, common state model and integration direction | [Integration contract](hardware-handover/docs/HANDOFF_CONTRACT_KR.md) |
+| Interaction | Rotary navigation, time tools, Blocks, visual and sonic design direction | [Interaction manual](hardware-handover/docs/ROTARY_MANUAL_KR.md) |
+| Software integration | Consolidated firmware candidate and common web logic | [Release overview](hardware-handover/README.md) |
+| Web presentation | Virtual lab, directional controls, gallery and deployment management | [Web project](hardware-handover/web/white-studio-minimal/README.md) |
+| Verification | Regression review, release integrity and validation management | [Recorded evidence](hardware-handover/validation/FINAL_INDEPENDENT_VERIFICATION.txt) |
+| Handover | Technical documentation, release organization and integration planning | [Handover scope](hardware-handover/docs/HARDWARE_AND_SCOPE_KR.md) |
 
-### Software Architecture
+## Scope boundaries
 
-- Logical software architecture.
-- Requested and reported state separation.
-- Modular algorithm organization.
-- Display model and presentation architecture.
-
-### Algorithm Development
-
-- Rotary input logic.
-- LCD view model and rendering.
-- LED Matrix display algorithms.
-- Logical audio feedback patterns.
-- Ambient sample and state management.
-- Exception handling.
-
-### Verification
-
-- Software test organization.
-- Boundary-condition checks.
-- Regression and build execution.
-- Validation evidence collection.
-- Source integrity verification.
-
-### Web Engineering
-
-- WebAssembly integration.
-- Browser simulation interface.
-- Native framebuffer visualization.
-- SVG Studio presentation.
-- Bauhaus-inspired design system.
-- Virtual laboratory deployment.
-
-### Documentation
-
-- Architecture and algorithm documentation.
-- Validation reporting.
-- GitHub portfolio organization.
-
-## Teammate's Responsibilities
-
-- Initial project idea and concept proposal.
-- Haptic feedback implementation.
-- Hardware control.
-
-## Development Tools
-
- Build execution, project organization,
-and validation evidence collection were carried
-out by the software contributor.
-
-## Contribution Boundary
-
-The December 2, 2026 milestone represents
-my software development responsibilities.
-
-It does not imply individual authorship of
-the initial team concept, haptic implementation,
-or hardware control.
+- This records responsibility and leadership for the current milestone, not a claim of exclusive authorship of every source file.
+- Earlier contribution descriptions remain in Git history. This milestone record does not adjudicate initial concept attribution or infer another participant's work from an absence of commits.
+- Physical integration and active haptic implementation are separate, pending work. No completed hardware contribution is claimed here.
+- Update this record when additional contributions can be verified. GitHub's automated contributor graph is a separate commit-based record and is not a complete measure of project contributions.

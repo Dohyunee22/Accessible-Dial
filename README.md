@@ -1,134 +1,129 @@
 # Accessible Dial
 
-### Adaptive Interface Engineering · White & Blocks
+![Accessible Dial — White Studio / 2026](docs/portfolio/media/white-studio-banner.png)
 
-**One interface. Multiple possibilities.**
+**Adaptive rotary interface · Embedded systems · IoT · Human–computer interaction**
 
-An experimental embedded interaction system that brings together rotary control, accessible visual feedback, connected devices and functional product design.
+An accessibility-oriented software prototype for controlling lighting, time tools and local applications through one consistent rotary interface. Developed as a two-person course project; this portfolio documents the software and interface integration milestone.
 
-[Interactive web demo](https://accessible-dial-white.netlify.app/) · [Latest integration](hardware-handover/) · [Independent verification](hardware-handover/validation/FINAL_INDEPENDENT_VERIFICATION.txt)
+**[Open the interactive demo](https://accessible-dial-white.netlify.app/)** · [Engineering case study](docs/portfolio/ENGINEERING_CASE_STUDY.md) · [Verification and reproduction](docs/portfolio/VERIFICATION.md) · [Contributions](CONTRIBUTIONS.md)
 
-![Original White Edition design](hardware-handover/web/white-studio-minimal/site/assets/original-ui-board.png)
+| 16 LCD pages | 89 menu labels | 15 matrix patterns | 20,000 virtual events |
+|:---:|:---:|:---:|:---:|
+| Interface coverage | Navigation coverage | Logical outputs | Deterministic input test |
 
-## Overview
+> **Status — White & Blocks, 2026-12-03:** host- and browser-validated software integration candidate. ESP32 target compilation, physical testing and active haptic integration remain pending. The browser demo simulates hardware; it is not a live device controller.
 
-Accessible Dial explores a unified, rotation-based interaction model for lighting, time services, personalization and local applications. The current release integrates an embedded software candidate with a browser-based virtual prototype. The browser simulates device behavior; it does not control physical hardware.
+## Engineering problem
 
-| Interface pages | Menu labels | Virtual test events |
-|---:|---:|---:|
-| 16 | 89 | 20,000 |
+A rotation-only interface must support multiple functions without confusing navigation with commands. The design separates requested and confirmed device state, preserves active local applications, and exposes unavailable or simulated states instead of presenting them as physical confirmation.
 
-## Key features
-
-| Area | Implementation |
+| Design decision | Engineering purpose |
 |---|---|
-| Interaction | Rotary navigation and continuous brightness adjustment |
-| Accessibility | White at boot; Dark and High Contrast alternatives |
-| Personalization | Preferences, presets and contextual services |
-| Time services | Persistent timer and stopwatch; bidirectional stop |
-| Local application | Rotary-controlled Blocks mini-game |
-| Feedback | Visual and sonic interaction; 15 logical matrix patterns |
-| Connectivity | MQTT command and state synchronization logic |
-| Browser | C++/WebAssembly simulation, shortcuts, left/right controls, drag and keyboard |
+| Shared C++ state machine | Consistent interaction across embedded and web implementations |
+| Sender / Receiver separation | Separate input and presentation from remote output state |
+| Request / confirmation distinction | Avoid presenting unacknowledged commands as applied |
+| Local time and game state | Keep local applications independent of brightness commands |
+| Explicit state and feedback | Support predictable navigation and failure visibility |
 
-## System architecture
+## Architecture
 
 ```mermaid
-flowchart TD
-    A[Rotary Input] --> B[Input Processing]
-    B --> C[Interface Controller]
-    C --> D[State Management]
-    D --> E[LCD Interface]
-    D --> F[Time Services]
-    D --> G[Blocks Engine]
-    D --> H[Adaptive Services]
-    D --> I[Communication Layer]
-    I --> J[Receiver Controller]
-    J --> K[Logical Output State]
-    C -. Shared C++ Logic .-> L[WebAssembly Simulator]
+flowchart LR
+    A[Rotary input] --> B[Input validation]
+    B --> C[Interface controller]
+    C --> D[Requested and reported state]
+    C --> E[Local timer and Blocks]
+    D --> F[Display view]
+    D -->|MQTT request| G[Receiver logic]
+    G -->|State report| D
+    G --> H[Logical output and feedback]
+    C -. Shared C++ modules .-> I[WebAssembly virtual lab]
 ```
 
-The diagram represents the software architecture, not a verified electrical or physical deployment.
+Logical software architecture, not a verified physical deployment. See the [module map and trade-offs](docs/portfolio/ENGINEERING_CASE_STUDY.md).
 
-## Engineering
+## Implemented scope
 
-- Embedded systems: ESP32-S3/ESP32 firmware candidate, C++, modular state management and input validation.
-- Connected systems: MQTT communication, command acknowledgement, duplicate-message protection, state synchronization and recovery logic.
-- Interface engineering: context-dependent rotary navigation, persistent time-service screens, visual themes and sound feedback.
-- Web engineering: shared C++ interaction logic, WebAssembly, responsive HTML/CSS/JavaScript and virtual device simulation.
-- Reliability: host regression tests, browser tests, reproducible web builds and release-integrity checks.
-
-## Software validation
-
-| Verification area | Recorded result |
+| Area | Current software |
 |---|---|
-| Master integrity | 399/399 manifest entries matched |
-| Firmware preservation | 202/202 files matched previous candidate |
-| Non-light menu routes | 88 tested |
-| Virtual input events | 20,000 tested |
-| Host regression and browser checks | Passed |
-| Web build reproducibility | Verified |
-| ESP32 target builds and physical tests | Pending |
+| Interaction | Rotary navigation, dwell selection and brightness adjustment |
+| Accessibility | White boot theme; Dark and High Contrast alternatives; visual and sonic feedback |
+| Personalization | Presets, contextual preference logic and guarded approval |
+| Time tools | Persistent timer and stopwatch displays; bidirectional stop and retained results |
+| Local application | Rotary-controlled Blocks; automatic fall, collision and line clearing |
+| Connectivity | MQTT request, acknowledgement and state recovery logic |
+| Browser | C++/WebAssembly simulation, sidebar shortcuts, directional controls and drag |
 
-These are recorded software-level results, not physical reliability or measured device performance.
+## Technical stack
 
-[Host checks](hardware-handover/validation/WHITE_BLOCKS_FULL_HOST_RESULTS.txt) · [Web core checks](hardware-handover/validation/WHITE_BLOCKS_WEB_CORE_RESULTS.txt) · [Browser checks](hardware-handover/validation/WHITE_BLOCKS_WEB_BROWSER_RESULTS.txt) · [Independent final verification](hardware-handover/validation/FINAL_INDEPENDENT_VERIFICATION.txt)
+C++ · ESP32-S3 / ESP32 · Arduino framework · PlatformIO · MQTT · WebAssembly · HTML/CSS/JavaScript · Node.js regression tests · Git / GitHub · Netlify
 
-## Design language
+## Verification
 
-Bauhaus-inspired geometric composition, primary-color accents, functional simplicity and coherent visual and sonic interaction.
+| Recorded check | Result |
+|---|---|
+| Non-light menu routes | 88 reached, including guarded/rejected actions |
+| Deterministic virtual input sequence | 20,000 events; bounds checked |
+| Master manifest | 399/399 entries matched |
+| Firmware preservation | 202/202 files matched prior candidate |
+| Host and browser regression | Passed in recorded release checks |
+| Web build reproducibility | HTML and WASM matched recorded release |
+| Physical measurements | Pending |
 
-### Design gallery
+These are software checks, not hardware success rates or measured response times. [Evidence and commands](docs/portfolio/VERIFICATION.md) · [Final verification record](hardware-handover/validation/FINAL_INDEPENDENT_VERIFICATION.txt)
 
-- [Original Design / White Edition](hardware-handover/web/white-studio-minimal/site/assets/original-ui-board.png)
-- [Studio Groove — Landscape](hardware-handover/web/white-studio-minimal/site/assets/media/studio-groove-16x9.mp4)
-- [Studio Groove — Portrait](hardware-handover/web/white-studio-minimal/site/assets/media/studio-groove-9x16.mp4)
+## Try it locally
 
-## Contributions & project ownership
+From the repository root, with Python 3:
 
-### Project Initiator & Development Lead
+```bash
+python3 -m http.server 8000 --bind 127.0.0.1 --directory hardware-handover/web/white-studio-minimal/site
+```
 
-**[@Dohyunee22](https://github.com/Dohyunee22)**
+Open http://127.0.0.1:8000. Use the sidebar to select a page or left/right controls to reproduce rotary input. Stop the server with Ctrl+C. No physical device is connected.
 
-Lead responsibility for project initiation, requirements definition, system and interface design direction, development coordination, integration and software validation management.
+## Design & brand identity
 
-- Original concept and product ideation
-- System architecture direction and requirements engineering
-- Adaptive rotary interaction, accessibility and UI/UX direction
-- Embedded software integration and IoT architecture direction
-- Visual identity and sonic interaction direction
-- Web simulation and deployment management
-- Reliability and validation management
-- Technical documentation, version control and release management
-- Hardware integration planning
+Bauhaus-inspired geometry, restrained color and a clear feedback hierarchy connect the visual identity to the rotary interaction model.
 
-Additional contributors are credited according to their verified contributions. This section describes project leadership and responsibilities, not exclusive authorship of all source code.
+![Accessible Dial — Adaptive Multimodal IoT Interface](docs/portfolio/media/adaptive-multimodal-identity.png)
 
-## Repository structure
+### White Edition — UI concept
+
+![White Edition — original interface concept](docs/portfolio/media/white-edition-concept.png)
+
+The concept board illustrates the intended interface language. Live software states can be explored in the [interactive virtual lab](https://accessible-dial-white.netlify.app/).
+
+### Studio Groove — brand films
+
+| Landscape · 16:9 | Portrait · 9:16 |
+|:---:|:---:|
+| [![Studio Groove landscape preview](docs/portfolio/media/studio-groove-landscape.jpg)](hardware-handover/web/white-studio-minimal/site/assets/media/studio-groove-16x9.mp4) | [![Studio Groove portrait preview](docs/portfolio/media/studio-groove-portrait.jpg)](hardware-handover/web/white-studio-minimal/site/assets/media/studio-groove-9x16.mp4) |
+| [Open original MP4](hardware-handover/web/white-studio-minimal/site/assets/media/studio-groove-16x9.mp4) | [Open original MP4](hardware-handover/web/white-studio-minimal/site/assets/media/studio-groove-9x16.mp4) |
+
+Original 10-second brand films. The previews are frames extracted from the existing videos; the films are not physical device demonstrations. For browser playback, open **Design Gallery** in the [live virtual lab](https://accessible-dial-white.netlify.app/).
+
+## Contributions
+
+**[@Dohyunee22](https://github.com/Dohyunee22) — Software & Interface Integration Lead**
+
+Led the expanded product concept, requirements, system and interface design direction, software integration, web simulation, validation management, and documentation for the current milestone. The contribution record distinguishes responsibilities from exclusive source-code authorship and does not assign unfinished work as completed.
+
+[Contribution scope and evidence](CONTRIBUTIONS.md)
+
+## Repository map
 
 | Path | Purpose |
 |---|---|
-| [hardware-handover/](hardware-handover/) | Latest software integration candidate |
-| [hardware-handover/firmware/](hardware-handover/firmware/) | Firmware and supporting modules |
-| [hardware-handover/docs/](hardware-handover/docs/) | Technical documentation |
-| [hardware-handover/validation/](hardware-handover/validation/) | Verification records |
-| [web/white-studio-minimal/](web/white-studio-minimal/) | Web source and static application |
+| [hardware-handover/](hardware-handover/) | Current integration candidate and handover |
+| [hardware-handover/firmware/](hardware-handover/firmware/) | Embedded software modules |
+| [hardware-handover/web/white-studio-minimal/](hardware-handover/web/white-studio-minimal/) | Canonical web source and static build |
+| [hardware-handover/validation/](hardware-handover/validation/) | Recorded verification evidence |
+| [docs/portfolio/](docs/portfolio/) | Portfolio case study, verification and [milestone notes](docs/portfolio/DEVELOPMENT_MILESTONES.md) |
 
-Earlier development stages remain in the repository history. For the current release, start with the [handover overview](hardware-handover/README.md).
+Earlier implementations remain in the repository and commit history. Historical counts refer to their own releases, not the current candidate.
 
-## Development status
+## Remaining work
 
-| Area | Status |
-|---|---|
-| Concept and requirements | Complete for current release |
-| Software integration and rotary interface | Software candidate complete |
-| Web simulation and regression tests | Complete for current release |
-| ESP32 target compilation | Pending |
-| Physical integration and measurements | Pending |
-| Active haptic implementation | Pending |
-
-The current release is a software-validated integration candidate. Physical operation, compatibility and communication performance require supervised bench validation. Synchronous MQTT reconnection may temporarily delay interface updates during connection failures.
-
----
-
-**Accessible Dial** · Adaptive Systems · Embedded Engineering · Interaction Design
+Target compilation, supervised physical validation, real communication latency and output performance measurements, active haptic integration, and accessibility evaluation with intended users. Synchronous MQTT reconnection can delay display updates; ambient sensing and recommendation are disabled by default. See [verification limits](docs/portfolio/VERIFICATION.md).

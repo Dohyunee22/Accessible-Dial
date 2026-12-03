@@ -1,0 +1,32 @@
+name: Portfolio web regression
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'hardware-handover/web/white-studio-minimal/**'
+      - '.github/workflows/portfolio-web-regression.yml'
+  pull_request:
+    paths:
+      - 'hardware-handover/web/white-studio-minimal/**'
+      - '.github/workflows/portfolio-web-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  web-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: hardware-handover/web/white-studio-minimal
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test committed WebAssembly
+        run: |
+          node tests/test_core.cjs
+          node tests/test_concept.cjs
+          node tests/test_handover.cjs
+          node tests/test_blocks_web.cjs
