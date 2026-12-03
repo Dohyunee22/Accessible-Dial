@@ -118,6 +118,10 @@ void applyRotary(RotaryUI::Result result){
  const bool confirmed=!pending&&!queryPending&&dial.value==actual&&(actualKnown||simulated);
 #if DIAL_STUDIO_UX
  if(studioJournal.active)return;
+ if(result.kind==I::GameStart){
+  if(!confirmed||timeSession.locked()||focus.running||studioPause.paused()||stopwatch.running){rotaryModel.message("NO ACTION / WAIT",millis());return;}
+  studioArt.stop();rotary.cancel();rotaryModel.page=Page::BlocksGame;rotaryModel.game.start(millis());rotaryModel.lastInput=millis();rotaryModel.notice="";return;
+ }
  if(result.kind==I::StudioAction){if(confirmed&&(rotaryModel.confirmed()||simulated))studioAction(result.value,millis());return;}
  if(result.kind==I::Brightness){result.value=studioDNA.transform(result.value,dial.step,millis());}
 #endif
@@ -189,6 +193,8 @@ alerts.clear(Adaptive::Alerts::FocusDone);rotaryModel.message("FOCUS TIMER OFF",
 void serviceRotary(){
  uint32_t now=millis();bool healthy=sensorHealth==ReportHardware::SensorHealth::Healthy;
  rotaryModel.tick(now);
+ rotaryModel.game.tick(now,healthy);
+ if(rotaryModel.game.locked()){rotaryModel.page=Page::BlocksGame;rotary.cancel();}
  bool allowed=displayQueue&&ready()&&healthy;
  bool confirmed=allowed&&!pending&&!queryPending&&dial.value==actual&&(actualKnown||simulated);
  if(!confirmed&&!rotary.brightnessMode())rotary.cancel();
@@ -283,6 +289,12 @@ void serviceRotary(){
 
 void rotate(int clicks){
 #if DIAL_ROTARY_ONLY
+ if(clicks&&rotaryModel.game.locked()){
+  uint32_t t=millis();bool healthy=sensorHealth==ReportHardware::SensorHealth::Healthy;
+  rotaryModel.game.tick(t,healthy);
+  if(!healthy||rotaryModel.game.turn(clicks,t,displayQueue&&ready()&&!pending&&!queryPending&&dial.value==actual))return;
+  rotary.cancel();rotaryModel.lastInput=t;rotaryModel.notice="";
+ }
 #if DIAL_TIME_PAGES
  if(clicks&&sensorHealth==ReportHardware::SensorHealth::Healthy&&displayQueue&&timeSession.locked()){
   uint32_t t=millis();if(focus.tick(t))alerts.add(Adaptive::Alerts::FocusDone,t);stopwatch.tick(t);
@@ -326,9 +338,9 @@ int savedByte(int i){return i>=0&&i<10?saved[i]:-1;}
 void loadByte(int i,int v){if(i>=0&&i<10&&v>=0&&v<=255)saved[i]=v;}
 int loadSettings(){return rotaryModel.settings.decode(saved,10);}
 void saveStatus(int ok){rotaryModel.message(ok?"SETTINGS SAVED":"SAVE FAILED",clockNow);}
-void init(uint32_t t){clockNow=t;dial.sync(actual);rotaryModel.lastInput=t;publishSnapshot();studioJournal.observe(studioProfile());outputs();}
+void init(uint32_t t){clockNow=t;rotaryModel.settings.applyBootTheme();dial.sync(actual);rotaryModel.lastInput=t;publishSnapshot();studioJournal.observe(studioProfile());outputs();}
 void tick(uint32_t t){advance(t);}
-void motion(uint32_t t){if(link&&sensorHealth==ReportHardware::SensorHealth::Healthy)rotary.motion(rotaryModel,t);advance(t);}
+void motion(uint32_t t){if(rotaryModel.game.running()&&sensorHealth==ReportHardware::SensorHealth::Healthy)rotaryModel.game.motion(t);if(link&&sensorHealth==ReportHardware::SensorHealth::Healthy)rotary.motion(rotaryModel,t);advance(t);}
 void turn(int clicks,uint32_t t){if(clicks&&link&&sensorHealth==ReportHardware::SensorHealth::Healthy)rotary.motion(rotaryModel,t);advance(t);if(clicks>12)clicks=12;if(clicks< -12)clicks=-12;rotate(clicks);advance(t);}
 void lab(int k,int v,uint32_t t){advance(t);if(k==0){bool was=link;link=v!=0;if(!link){invalidate("LINK LOST");if(was)sonicEvent(Sonic::Cue::Warning);}}if(k==1)ambientEnabled=v!=0;if(k==2&&adcOK(v)){ambient.raw=v;++sampleId;}if(k==3){bool was=sensorHealth==ReportHardware::SensorHealth::Healthy;sensorHealth=v?ReportHardware::SensorHealth::Healthy:ReportHardware::SensorHealth::Stale;if(!v){rotary.cancel();studioJournal.abort();studioArt.stop();stopAudio();if(was)sonicEvent(Sonic::Cue::Warning);}}if(k==4)matrixAvailable=v!=0;if(k==5){audioAvailable=v!=0;if(!audioAvailable){stopAudio();studioArt.stop();}}advance(t);}
 // Browser-only direct navigation, one-shot action dispatch and independent time tools.
@@ -337,7 +349,7 @@ int webSelect(int p,uint32_t t){
  if(p<0||p>=int(Page::Count))return 0;
  advance(t);if(studioJournal.active)return 0;
 #if DIAL_TIME_PAGES
- if(timeSession.locked())return 0;
+ if(timeSession.locked()||rotaryModel.game.locked())return 0;
 #endif
  if(int(rotaryModel.page)!=p){stopDecorative();studioArt.stop();contextPrefs.clearPreview();}
  rotary.cancel();rotaryModel.action({Action::Select,uint8_t(p)},t);rotaryModel.message("",t);advance(t);return 1;
@@ -346,7 +358,7 @@ int webAction(int p,int o,uint32_t t){
  if(p<=0||p>=int(Page::Count)||p==9||o<0||o>=RotaryUI::Controller::count(Page(p)))return 0;
  advance(t);if(!link||pending||queryPending||dial.value!=actual||studioJournal.active||sensorHealth!=ReportHardware::SensorHealth::Healthy||int(rotaryModel.page)!=p)return 0;
 #if DIAL_TIME_PAGES
- if(timeSession.locked())return 0;
+ if(timeSession.locked()||rotaryModel.game.locked())return 0;
 #endif
  rotary.cancel();rotary.target=Page(p);rotary.editing=true;rotary.moved=true;rotary.option=o;rotary.at=t-RotaryUI::Controller::Apply;
  if(p==8&&o<6)rotaryModel.action({Action::Favorite,uint8_t(o%3)},t);
@@ -355,7 +367,7 @@ int webAction(int p,int o,uint32_t t){
 int webTurn(int sign,uint32_t t){
  advance(t);if(!link||studioJournal.active||sensorHealth!=ReportHardware::SensorHealth::Healthy||!sign)return 0;
 #if DIAL_TIME_PAGES
- if(timeSession.locked())return 0;
+ if(timeSession.locked()||rotaryModel.game.locked())return 0;
 #endif
  if(rotaryModel.visiblePage()!=Page::Light&&!studioArt.active)return 0;
  rotaryModel.lastInput=t;
@@ -385,7 +397,7 @@ int webNote(){return studioArt.active?studioArt.note:-1;}
 int webArtExit(uint32_t t){advance(t);if(!studioArt.active)return 0;studioArt.stop();if(audioPriority==Sonic::Navigation)stopAudio();rotaryModel.message("SOUND SCULPTURE CLOSED",t);advance(t);return 1;}
 // Stopwatch pause/resume retains elapsed time; reset is explicit. 99-minute bound.
 int webTime(int action,int minutes,uint32_t t){
- advance(t);
+ advance(t);if(rotaryModel.game.locked())return 0;
 #if DIAL_TIME_PAGES
  if(action==0&&!stopwatch.running&&stopwatch.held>=ContextServices::Stopwatch::Limit)return 0;
  if(timeSession.locked()){
@@ -406,6 +418,13 @@ int webTime(int action,int minutes,uint32_t t){
 }
 uint32_t webFocusSpan(){return focusOriginalSpan;}
 uint32_t webElapsed(){return stopwatch.elapsed(clockNow);}
+int webGamePhase(){return rotaryModel.game.phase;}
+int webGameReason(){return rotaryModel.game.reason;}
+int webGameCell(int x,int y){return rotaryModel.game.cell(x,y);}
+int webGameNext(){return rotaryModel.game.next;}
+int webGameNextCell(int x,int y){if(x<0||x>=4||y<0||y>=4)return 0;return (Blocks::Game::shape(rotaryModel.game.next,0)&(1u<<(y*4+x)))?rotaryModel.game.next+1:0;}
+int webGameScore(){return rotaryModel.game.score;}
+int webGameLines(){return rotaryModel.game.lines;}
 int webTimeLocked(){return rotaryModel.timeLocked;}
 int webTimeState(){return rotaryModel.timeState;}
 int webTimerStopped(){return timeSession.timerStopped;}

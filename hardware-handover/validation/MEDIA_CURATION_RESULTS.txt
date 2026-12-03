@@ -1,0 +1,29 @@
+PASS: firmware files byte-identical to White & Blocks master: 202
+PASS: five shared web/firmware headers byte-identical
+PASS: original board and both Studio Groove films byte-identical
+PASS: exactly two video files in master, including recursive archive inspection
+PASS: two gallery video sources and embedded original board/WASM
+
+Approved assets:
+61c86968f982165f408b2d6841728319edbdd7085b21c7ec2cf3ca8b40b0133b  web/white-studio-minimal/site/assets/original-ui-board.png
+2395bf79b9a58f2d7ab3022c164b295d671b45db3746027956853bd2a272ae1a  web/white-studio-minimal/site/assets/media/studio-groove-16x9.mp4
+44950a1d757576d474dc219d7848cd62e68b8a77683e71a35d8afb1af6a85670  web/white-studio-minimal/site/assets/media/studio-groove-9x16.mp4
+
+Removed duplicate/obsolete standalone media:
+media/Accessible_Dial_Pocket_Groove.wav
+media/Accessible_Dial_Pocket_Groove_Landscape_16x9.mp4
+media/Accessible_Dial_Pocket_Groove_Reels_9x16.mp4
+reference/previous_web/site/assets/media/studio-groove-16x9.mp4
+reference/previous_web/site/assets/media/studio-groove-9x16.mp4
+web/white-studio-minimal/site/assets/media/Accessible_Dial_Pocket_Groove_Landscape_16x9.mp4
+web/white-studio-minimal/site/assets/media/Accessible_Dial_Pocket_Groove_Reels_9x16.mp4
+
+Historical archive cleanup:
+AccessibleDial_Hardware_Features_Candidate(1).zip
+  original SHA256: f945dba107f49580011faa767ba1b0be2dda1b394a0edb189e8d91385837c6f9
+  source-only archive: AccessibleDial_Hardware_Features_Candidate(1)_SOURCE_ONLY.zip
+  removed video entries: 2
+AccessibleDial_Rotary_Interface_Release(1).zip
+  original SHA256: c2f2ec13178ddd8660bc1837836dcc93cbbc0c68d2b57f60a29e71d4dd70e78d
+  source-only archive: AccessibleDial_Rotary_Interface_Release(1)_SOURCE_ONLY.zip
+  removed video entries: 2

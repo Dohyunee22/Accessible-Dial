@@ -1,0 +1,40 @@
+Baseline: AccessibleDial_Master_Persistent_Time.zip
+Deleted baseline files: 0
+Protected files byte-identical: 113
+Receiver, configs, angle/sample guards, time service, motor review, existing web and media unchanged.
+Changed active firmware paths (original copies in reference/previous_blocks_release):
+firmware/AccessibleDial/Sender_v3/include/rotary_ui.h
+firmware/AccessibleDial/Sender_v3/include/white_ui_core.h
+firmware/AccessibleDial/Sender_v3/include/white_ui_render.h
+firmware/AccessibleDial/Sender_v3/include/white_ui_view.h
+firmware/AccessibleDial/Sender_v3/platformio.ini
+firmware/AccessibleDial/Sender_v3/src/main.cpp
+
+All changed paths (before this report):
+START_HERE_KR.md
+check_host.sh
+compile_only.sh
+docs/ACCEPTANCE_KR.md
+docs/HANDOFF_CONTRACT_KR.md
+docs/ROTARY_MANUAL_KR.md
+firmware/AccessibleDial/Sender_v3/include/rotary_ui.h
+firmware/AccessibleDial/Sender_v3/include/white_ui_core.h
+firmware/AccessibleDial/Sender_v3/include/white_ui_render.h
+firmware/AccessibleDial/Sender_v3/include/white_ui_view.h
+firmware/AccessibleDial/Sender_v3/platformio.ini
+firmware/AccessibleDial/Sender_v3/src/main.cpp
+validation/TARGET_BUILD_STATUS.txt
+
+New paths (before this report and backups):
+firmware/AccessibleDial/Sender_v3/include/block_game.h
+firmware/AccessibleDial/blocks_validation/gfx_stub/Adafruit_GFX.h
+firmware/AccessibleDial/blocks_validation/gfx_stub/Arduino.h
+firmware/AccessibleDial/blocks_validation/gfx_stub/Fonts/FreeSans12pt7b.h
+firmware/AccessibleDial/blocks_validation/gfx_stub/Fonts/FreeSans18pt7b.h
+firmware/AccessibleDial/blocks_validation/gfx_stub/Fonts/FreeSans24pt7b.h
+firmware/AccessibleDial/blocks_validation/run_checks.sh
+firmware/AccessibleDial/blocks_validation/test_blocks.cpp
+firmware/AccessibleDial/blocks_validation/test_renderer.cpp
+firmware/AccessibleDial/blocks_validation/test_routes.cpp
+validation/BLOCKS_HOST_RESULTS.txt
+validation/WHITE_BLOCKS_FULL_HOST_RESULTS.txt

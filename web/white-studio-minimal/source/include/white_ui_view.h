@@ -159,7 +159,7 @@ inline View makeView(const Model& m) {
 
             v.glyph = Glyph::Warning;
             v.tone = sensorTone(s.sensor);
-    v.footerTone = v.tone;
+            v.footerTone = v.tone;
 
             put(f.footer, "PENDING / SENSOR");
         }
@@ -401,6 +401,10 @@ inline View makeView(const Model& m) {
         put(f.footer,"ROTATE TO BROWSE");
         break;
 #endif
+#if DIAL_BLOCKS_GAME
+    case Page::BlocksGame:
+        v.glyph=Glyph::Bars;v.bars=3;v.tone=Tone::Blue;put(f.footer,"STOP TO ENTER");break;
+#endif
     case Page::Activity:
 
         v.glyph = Glyph::Bars;
@@ -440,13 +444,13 @@ inline View makeView(const Model& m) {
 
     v.footerTone = v.tone;
 
-#if defined(DIAL_STUDIO_UX) && DIAL_STUDIO_UX
-    // Preserve original graphics, geometry and colors. Semantic projection takes priority over page-default captions.
+#if defined(DIAL_HANDOVER_UX) && DIAL_HANDOVER_UX
+    // Page-specific defaults must not overwrite the common semantic projection.
     if(m.contextKind>=1&&m.contextKind<=11&&m.contextValue>=0&&m.contextValue<=100&&
        (s.state==State::Confirmed||s.state==State::Simulation)){
         const Frame semantic=makeFrame(m);
         put(f.value,semantic.value);put(f.subtitle,semantic.subtitle);put(f.detail,semantic.detail);
-        if(m.contextKind==7||m.contextKind==11)f.graph=false; // numeric metric, not the default trend graph
+        if(m.contextKind==7||m.contextKind==11)f.graph=false;
     }
 #endif
 

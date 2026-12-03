@@ -1,0 +1,4 @@
+#include "white_ui_render.h"
+#include <cassert>
+#include <cstdio>
+int main(){WhiteUI::Renderer r;Adafruit_GFX g;WhiteUI::Model m;r.boot(g);m.page=WhiteUI::Page::BlocksGame;m.game.start(100);r.draw(g,m,100);assert(g.clears==2);unsigned n=g.rects;unsigned p=g.prints;r.draw(g,m,110);assert(g.clears==2&&g.rects==n&&g.prints==p);m.game.turn(1,200,true);r.draw(g,m,200);assert(g.clears==2&&g.rects>n&&g.rects-n<=20);m.game.tick(950,true);r.draw(g,m,950);assert(g.clears==2);m.game.finish(Blocks::Game::StackFull,1000);r.draw(g,m,1000);assert(g.clears==2);m.settings.theme=2;r.draw(g,m,1100);assert(g.clears==3);m.game.turn(-1,1800,true);r.draw(g,m,1800);assert(g.clears==4);puts("PASS: actual renderer header compiled against GFX API test double; bounds, incremental updates, result, theme and exit redraw");}

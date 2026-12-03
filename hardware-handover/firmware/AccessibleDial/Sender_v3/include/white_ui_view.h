@@ -401,6 +401,10 @@ inline View makeView(const Model& m) {
         put(f.footer,"ROTATE TO BROWSE");
         break;
 #endif
+#if DIAL_BLOCKS_GAME
+    case Page::BlocksGame:
+        v.glyph=Glyph::Bars;v.bars=3;v.tone=Tone::Blue;put(f.footer,"STOP TO ENTER");break;
+#endif
     case Page::Activity:
 
         v.glyph = Glyph::Bars;

@@ -29,3 +29,7 @@
 ## Persistent Time Edition (최신)
 
 기존 검증 수치는 이전 프로파일 기록이다. 최신 시간 도구 호스트: `TIME_HOST_RESULTS.txt` — 87 라벨/86 비조명 메뉴 경로, 시간 화면 잠금, 61초/장기 유지, 양방향 정지, 결과 유지, 연결 장애 및 uint32 wrap, 재개, 완료 및 99분 상한. `TIME_WASM_RESULTS.txt` — 기존 가상 조작 및 2만 건 난수 입력. `TIME_BROWSER_RESULTS.txt` — 메인 다이얼에서 직접 시작·정지·완료, 모바일 너비 검사. 실제 LCD/Matrix/AS5600, 부저, ESP32 타깃 컴파일은 여전히 미검증.
+
+## 최신 White & Blocks 검증
+
+`WHITE_BLOCKS_FULL_HOST_RESULTS.txt`와 `BLOCKS_HOST_RESULTS.txt`: 기존 호스트 회귀, 89 라벨/88 비조명 경로, 저장 테마 White 재설정, 7종/28 회전, 충돌 및 줄 제거, 경과·입력·종료, uint32 wrap, 86,957 결정론적 게임 갱신, GFX API 모의 객체와 실제 렌더러 헤더 컴파일/증분 그리기 검사. 모의 GFX는 실제 Adafruit 라이브러리나 LCD가 아니다. 기존 웹 소스와 검증은 Persistent Time 기준의 참고 자료로 보존했다. 타깃 빌드와 실제 장치 측정은 미실시.

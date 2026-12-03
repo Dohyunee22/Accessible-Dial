@@ -44,3 +44,7 @@
 ## Persistent Time Edition
 
 `Sender_v3/include/time_session.h`는 타이머/스톱워치의 순수 로컬 상태·표시·회전 소비 규칙이다. 기존 Focus/Stopwatch 서비스를 재사용하고 원래 13개의 Page ID를 유지하며 Timer=13, Stopwatch=14를 추가한다. Sender 기본 프로파일 `esp32s3_rotary_time`은 기존 handover를 확장한다. Receiver 및 물리 제어 코드는 변경하지 않았다. 실행/결과 화면을 잠그는 `Model::timeLocked`는 UI 상태일 뿐 전기적 제어나 안전 승인 신호가 아니다. 시간 도구만 표시하며 밝기/네트워크 제어 경로에 새 요청을 생성하지 않는다.
+
+## White & Blocks (최신 Sender)
+
+기본 환경 `esp32s3_rotary_blocks`는 `esp32s3_rotary_time`을 확장한다. BlocksGame=15를 추가하며 기존 0–14 페이지 ID를 유지한다. `block_game.h`는 6×12 배열 기반의 값 타입, 일곱 블록 및 회전·충돌·낙하·줄 제거와 종료 규칙을 관리한다. GPIO, MQTT, 동적 할당, 모터 출력 API가 없다. `white_ui_render.h`는 전용 증분 LCD 렌더러를 제공한다. 게임 입력은 일반 회전 상태 머신에 전달하기 전에 소비된다. 매트릭스에는 기존 mode 2로 줄 수를 표시하며 기존 오류/미확정 출력 우선순위를 유지한다. 수신부 소스 및 프로토콜은 그대로이다. 실제 타깃 컴파일과 물리 LCD 및 통신 동작은 검증 필요.

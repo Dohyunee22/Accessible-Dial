@@ -1,5 +1,23 @@
 # Accessible Dial
 
+<!-- WHITE_BLOCKS_FINAL_START -->
+## Latest release — White & Blocks / December 2026
+
+16 LCD pages · 89 menu labels · 15 logical matrix patterns.
+
+- White theme at boot; alternative accessibility themes retained.
+- Independent persistent Timer and Stopwatch with bidirectional stop and retained results.
+- Rotary-only Blocks mini-game (shared C++ logic).
+- Web shortcuts enabled by default; left/right direction controls, touch drag, wheel and keyboard input.
+- Original design board and two Studio Groove films only.
+- Host and browser regression checks passed; ESP32 target builds, physical validation and active haptics remain pending.
+
+[Latest integration](hardware-handover/) · [Web sources](web/white-studio-minimal/) · [Host checks](hardware-handover/validation/WHITE_BLOCKS_FULL_HOST_RESULTS.txt) · [Browser checks](hardware-handover/validation/WHITE_BLOCKS_WEB_BROWSER_RESULTS.txt) · [Live demo](https://accessible-dial-white.netlify.app/)
+
+Earlier sections describe historical releases.
+<!-- WHITE_BLOCKS_FINAL_END -->
+
+
 **Simple. Intuitive. Accessible.**
 
 ![Bauhaus UI Design Concept](web/design-reference.png)
@@ -502,7 +520,7 @@ integration candidate.
 - [Rotary interface](hardware-handover/docs/ROTARY_MANUAL_KR.md)
 - [Integration contract](hardware-handover/docs/HANDOFF_CONTRACT_KR.md)
 - [Software validation](hardware-handover/validation/HOST_RESULTS.txt)
-- [Brand media](hardware-handover/media/)
+- [Brand media](hardware-handover/web/white-studio-minimal/site/assets/media/)
 
 ### Current Status
 

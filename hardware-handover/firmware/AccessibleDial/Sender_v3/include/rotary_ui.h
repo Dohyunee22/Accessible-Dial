@@ -19,7 +19,11 @@
 #endif
 namespace RotaryUI {
 using namespace WhiteUI;
-enum class Intent { None, Brightness, Preset, Step, SuggestedStep, Readback, Sync, Trout, FocusStart, FocusCancel, FocusStatus, WatchToggle, WatchStatus, Scene, Teach, Preview, ApplyContext, ClearContext, StopwatchToggle, StopwatchStatus, StudioAction };
+enum class Intent { None, Brightness, Preset, Step, SuggestedStep, Readback, Sync, Trout, FocusStart, FocusCancel, FocusStatus, WatchToggle, WatchStatus, Scene, Teach, Preview, ApplyContext, ClearContext, StopwatchToggle, StopwatchStatus, StudioAction
+#if DIAL_BLOCKS_GAME
+, GameStart
+#endif
+ };
 struct Result { Intent kind; int value; Result(Intent k=Intent::None,int v=0):kind(k),value(v){} };
 struct Matrix {int mode,value;};
 // Use accumulated raw-angle displacement for dwell, independently of detent clicks.
@@ -41,6 +45,9 @@ struct Controller {
  CalmInput::Gate nav;
  int filterClicks(Model& m,int clicks,uint32_t now){if(clicks)motion(m,now);return nav.filter(clicks,now,brightnessMode());}
  static int count(Page p){
+#if DIAL_BLOCKS_GAME
+ if(p==Page::BlocksGame)return 2;
+#endif
 #if DIAL_TIME_PAGES
  if(p==Page::Timer)return 7;
  if(p==Page::Stopwatch)return 3;
@@ -57,6 +64,9 @@ struct Controller {
  switch(p){case Page::Light:return 1;case Page::Control:return 3;case Page::Suggestion:return DIAL_CONTEXT_UX?6:2;case Page::Network:return 2;case Page::Accessibility:return 8;case Page::Favorites:return DIAL_CONTEXT_UX?9:6;case Page::Activity:return DIAL_CONTEXT_UX?10:DIAL_ADAPTIVE_UX?6:2;case Page::Performance:case Page::Trend:return 2;case Page::System:return DIAL_ADAPTIVE_UX?7:5;case Page::Guide:return DIAL_SONIC_UX?3:2;default:return 0;}}
  static const char* label(Page p,int n){
   if(n<0||n>=count(p))return "INVALID OPTION";
+#if DIAL_BLOCKS_GAME
+  if(p==Page::BlocksGame)return n?"START GAME":"CANCEL";
+#endif
 #if DIAL_TIME_PAGES
   if(p==Page::Timer){const char* a[]={"CANCEL","START 5 MIN","START 15 MIN","START 25 MIN","START 45 MIN","RESUME TIMER","RESET TIMER"};return a[n];}
   if(p==Page::Stopwatch){const char* a[]={"CANCEL","START / RESUME","RESET STOPWATCH"};return a[n];}
@@ -105,7 +115,11 @@ struct Controller {
 #if DIAL_TIME_PAGES
  Page::Timer,Page::Stopwatch,
 #endif
- Page::Activity,Page::Environment,Page::Control,Page::Suggestion,Page::Network,Page::Accessibility,Page::Guide,Page::Favorites,Page::Trend,Page::Performance,Page::Sensor,Page::System};
+ Page::Activity,
+#if DIAL_BLOCKS_GAME
+ Page::BlocksGame,
+#endif
+ Page::Environment,Page::Control,Page::Suggestion,Page::Network,Page::Accessibility,Page::Guide,Page::Favorites,Page::Trend,Page::Performance,Page::Sensor,Page::System};
    int i=0;while(i<n&&order[i]!=m.page)++i;if(i==n)i=0;v=int(order[(i+clicks%n+n)%n]);
 #endif
    m.action({Action::Select,uint8_t(v)},now); target=m.page;armed=count(target)>0;
@@ -119,6 +133,9 @@ struct Controller {
   m.message(label(target,option),now);return {};
  }
  Result tick(Model& m,uint32_t now,bool allowed,bool confirmed){
+#if DIAL_BLOCKS_GAME
+  if(m.game.locked()){cancel();return {};}
+#endif
 #if DIAL_TIME_PAGES
   if(m.timeLocked){cancel();return {};}
 #endif
@@ -136,6 +153,9 @@ struct Controller {
   if(!moved){if(uint32_t(now-at)>=Exit){cancel();m.message("ROTATE TO BROWSE",now);}return {};}
   if(uint32_t(now-at)<Apply)return {};
   const Page p=target;int o=option;cancel();
+#if DIAL_BLOCKS_GAME
+  if(p==Page::BlocksGame){if(!o){m.message("CANCELLED",now);return {};}if(confirmed)return {Intent::GameStart,0};m.message("NO ACTION / WAIT",now);return {};}
+#endif
 #if DIAL_TIME_PAGES
   if(p==Page::Timer||p==Page::Stopwatch){
    if(!o){m.message("CANCELLED",now);return {};}
@@ -181,6 +201,9 @@ struct Controller {
   if(m.current.state==State::Unavailable)return {8,100};
   if(m.current.state==State::Pending)return {11,100};
   if(m.blank(now))return {14,0};
+#if DIAL_BLOCKS_GAME
+  if(m.game.locked())return {2,int(m.game.lines>99?99:m.game.lines)};
+#endif
   if(dir&&uint32_t(now-arrowAt)<350u)return {dir>0?10:9,100};
   if(!strcmp(m.notice,"SAVE FAILED"))return {11,100};
   int v=percentOK(m.current.actual)?m.current.actual:0;
@@ -199,6 +222,9 @@ struct Controller {
    case Page::Favorites:{int f=m.settings.favorites[m.favoriteIndex<3?m.favoriteIndex:0];return percentOK(f)?Matrix{2,f}:Matrix{11,100};}
 #if DIAL_TIME_PAGES
    case Page::Timer: case Page::Stopwatch:return {2,int(m.timeSeconds/60u>99u?99u:m.timeSeconds/60u)};
+#endif
+#if DIAL_BLOCKS_GAME
+   case Page::BlocksGame:return {6,100};
 #endif
    case Page::Activity:return {2,int(m.stats.changes>100?100:m.stats.changes)};
    case Page::Performance:return m.stats.settleCount?Matrix{5,100}:Matrix{11,100};

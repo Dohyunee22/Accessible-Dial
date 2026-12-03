@@ -265,6 +265,12 @@ bool whiteUiCommand(const char* s) {
             "suggestion","network","sensor",
             "accessibility","favorites","activity",
             "performance","system","guide"
+#if DIAL_TIME_PAGES
+            ,"timer","stopwatch"
+#endif
+#if DIAL_BLOCKS_GAME
+            ,"blocks"
+#endif
         };
 
         bool found=false;
@@ -851,6 +857,12 @@ void applyRotary(RotaryUI::Result result){
  const bool confirmed=!pending&&!queryPending&&dial.value==actual&&(actualKnown||simulated);
 #if DIAL_STUDIO_UX
  if(studioJournal.active)return;
+#if DIAL_BLOCKS_GAME
+ if(result.kind==I::GameStart){
+  if(!confirmed||timeSession.locked()||focus.running||studioPause.paused()||stopwatch.running){rotaryModel.message("NO ACTION / WAIT",millis());return;}
+  studioArt.stop();rotary.cancel();rotaryModel.page=WhiteUI::Page::BlocksGame;rotaryModel.game.start(millis());rotaryModel.lastInput=millis();rotaryModel.notice="";return;
+ }
+#endif
  if(result.kind==I::StudioAction){if(confirmed&&(rotaryModel.confirmed()||simulated))studioAction(result.value,millis());return;}
  if(result.kind==I::Brightness){result.value=studioDNA.transform(result.value,dial.step,millis());}
 #endif
@@ -946,6 +958,10 @@ alerts.clear(Adaptive::Alerts::FocusDone);rotaryModel.message("FOCUS TIMER OFF",
 void serviceRotary(){
  uint32_t now=millis();bool healthy=sensorHealth==ReportHardware::SensorHealth::Healthy;
  rotaryModel.tick(now);
+#if DIAL_BLOCKS_GAME
+ rotaryModel.game.tick(now,healthy);
+ if(rotaryModel.game.locked()){rotaryModel.page=WhiteUI::Page::BlocksGame;rotary.cancel();}
+#endif
  bool allowed=displayQueue&&ready()&&healthy;
  bool confirmed=allowed&&!pending&&!queryPending&&dial.value==actual&&(actualKnown||simulated);
 #if DIAL_HANDOVER_UX
@@ -1089,6 +1105,9 @@ void serviceRotaryMatrix(){
 #if DIAL_STUDIO_UX
  if(healthy&&rotaryModel.confirmed()&&!rotaryModel.blank(now)&&rotaryModel.contextKind==8&&rotaryModel.contextValue>=1&&rotaryModel.contextValue<=8)mx={2,rotaryModel.contextValue};
 #endif
+#if DIAL_BLOCKS_GAME
+ if(rotaryModel.game.locked())mx=rotary.matrix(rotaryModel,now,healthy);
+#endif
  if(pending||queryPending||dial.value!=actual)mx={11,100};
  int code=RotaryWire::encode(mx.mode,mx.value);
  if(!simulated&&ready()&&!queryPending&&uint32_t(now-last)>=150u&&(code!=previous||uint32_t(now-last)>=500u)){
@@ -1100,6 +1119,14 @@ void serviceRotaryMatrix(){
 #endif
 void rotate(int clicks){
 #if DIAL_ROTARY_ONLY
+#if DIAL_BLOCKS_GAME
+ if(clicks&&rotaryModel.game.locked()){
+  uint32_t t=millis();bool healthy=sensorHealth==ReportHardware::SensorHealth::Healthy;
+  rotaryModel.game.tick(t,healthy);
+  if(!healthy||rotaryModel.game.turn(clicks,t,displayQueue&&ready()&&!pending&&!queryPending&&dial.value==actual))return;
+  rotary.cancel();rotaryModel.lastInput=t;rotaryModel.notice="";
+ }
+#endif
 #if DIAL_TIME_PAGES
  if(clicks&&sensorHealth==ReportHardware::SensorHealth::Healthy&&displayQueue&&timeSession.locked()){
   uint32_t t=millis();if(focus.tick(t))alerts.add(Adaptive::Alerts::FocusDone,t);stopwatch.tick(t);
@@ -1215,11 +1242,17 @@ void serviceSensor(){
 #if DIAL_TIME_PAGES
  ||timeSession.locked()
 #endif
+#if DIAL_BLOCKS_GAME
+ ||rotaryModel.game.locked()
+#endif
  )&&displayQueue,ANGLE_REVERSED,clicks)){rotary.cancel();rotaryMotion.clear();}
   else {
    if(rotaryMotion.moved(sample.raw)){
 #if DIAL_SONIC_UX
     stopDecorative();
+#endif
+#if DIAL_BLOCKS_GAME
+    if(rotaryModel.game.running())rotaryModel.game.motion(now);
 #endif
     rotary.motion(rotaryModel,now);
    }
@@ -1314,6 +1347,9 @@ void setup(){
 #if DIAL_ROTARY_ONLY
  rotaryStorage=rotaryPrefs.begin("ad-white",false);
  if(rotaryStorage&&rotaryPrefs.getBytesLength("settings")==sizeof(rotaryPersisted)&&rotaryPrefs.getBytes("settings",rotaryPersisted,sizeof(rotaryPersisted))==sizeof(rotaryPersisted))rotarySaved=rotaryModel.settings.decode(rotaryPersisted,sizeof(rotaryPersisted));
+#if DIAL_BLOCKS_GAME
+ rotaryModel.settings.applyBootTheme();
+#endif
  rotaryModel.lastInput=millis();
  displayQueue=xQueueCreate(1,sizeof(WhiteUI::Model));
  if(!displayQueue||xTaskCreate(rotaryDisplayTask,"display",6144,nullptr,1,nullptr)!=pdPASS){if(displayQueue)vQueueDelete(displayQueue);displayQueue=nullptr;feedback("DISPLAY_TASK_FAILED");}

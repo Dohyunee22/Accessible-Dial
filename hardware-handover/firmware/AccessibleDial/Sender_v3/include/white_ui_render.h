@@ -642,6 +642,40 @@ class Renderer {
         }
     }
 
+#if DIAL_BLOCKS_GAME
+    // A separate, incremental LCD renderer. No full-screen clearing on each gravity tick.
+    bool gameDrawn=false;
+    uint8_t oldCells[Blocks::Game::H][Blocks::Game::W]={};
+    uint32_t oldGameScore=UINT32_MAX;
+    uint16_t oldGameLines=UINT16_MAX;
+    int oldGamePhase=-1,oldGameReason=-1,oldGameNext=-1,oldGameStatus=-1;
+    static uint16_t blockColor(uint8_t n,const Palette& p){
+        switch(n){case 1:case 5:case 6:return p.blue;case 2:case 4:return p.gold;case 3:case 7:return p.red;default:return p.bg;}
+    }
+    void drawGame(Adafruit_GFX& g,const Model& m,const Palette& p){
+        const auto& b=m.game;const bool full=!gameDrawn||oldTheme!=m.settings.theme;
+        constexpr int X=86,Y=50,C=10; // 60 x 120 board inside circular LCD
+        if(full){g.fillScreen(p.bg);g.drawRect(X-1,Y-1,Blocks::Game::W*C+2,Blocks::Game::H*C+2,p.track);
+          text(g,"BLOCKS",20,130,18,1,p.fg);
+          g.fillRect(X,Y,Blocks::Game::W*C,Blocks::Game::H*C,p.bg);
+          g.setFont(nullptr);g.setTextSize(1);g.setTextColor(p.muted);g.setCursor(157,64);g.print("NEXT");g.setCursor(40,70);g.print("LINES");
+        }
+        for(int j=0;j<Blocks::Game::H;++j)for(int i=0;i<Blocks::Game::W;++i){uint8_t n=b.cell(i,j);if(full||n!=oldCells[j][i]){g.fillRect(X+i*C,Y+j*C,C,C,p.bg);if(n)g.fillRect(X+i*C+1,Y+j*C+1,C-2,C-2,blockColor(n,p));else g.drawPixel(X+i*C+5,Y+j*C+5,p.track);oldCells[j][i]=n;}}
+        if(full||oldGameNext!=b.next){g.fillRect(153,78,36,36,p.bg);uint16_t mask=Blocks::Game::shape(b.next,0);for(int j=0;j<4;++j)for(int i=0;i<4;++i)if(mask&(1u<<(j*4+i)))g.fillRect(154+i*8,80+j*8,7,7,blockColor(b.next+1,p));oldGameNext=b.next;}
+        if(full||oldGameLines!=b.lines){char buf[8];snprintf(buf,sizeof(buf),"%u",unsigned(b.lines));g.fillRect(39,84,42,18,p.bg);g.setFont(nullptr);g.setTextSize(1);g.setTextColor(p.fg);g.setCursor(40,89);g.print(buf);oldGameLines=b.lines;}
+        if(full||oldGameScore!=b.score){char buf[24];snprintf(buf,sizeof(buf),"SCORE %lu",(unsigned long)b.score);g.fillRect(60,174,120,12,p.bg);text(g,buf,174,120,12,0,p.fg);oldGameScore=b.score;}
+        int status=!sensorHealthy(m.current.sensor)?2:m.current.state==State::Unavailable||m.current.state==State::Pending?1:0;
+        if(full||oldGamePhase!=int(b.phase)||oldGameReason!=int(b.reason)||oldGameStatus!=status){
+            g.fillRect(48,188,144,24,p.bg);
+            if(b.running()){text(g,"TURN L/R / REST: ROTATE",188,144,12,0,p.fg);text(g,"STILL 8S TO EXIT",201,132,10,0,p.muted);}
+            else {const char* msg=b.reason==Blocks::Game::StackFull?"GAME OVER":b.reason==Blocks::Game::SensorLost?"SENSOR CHECK":"SESSION ENDED";text(g,msg,188,144,12,0,p.red);text(g,"TURN TO BROWSE",201,132,10,0,p.muted);}
+            g.fillRect(67,39,106,10,p.bg);text(g,status==2?"SENSOR CHECK":status==1?"LOCAL / NOT SYNCED":"LOCAL GAME",39,106,10,0,status?p.red:p.muted);
+            oldGamePhase=b.phase;oldGameReason=b.reason;oldGameStatus=status;
+        }
+        oldTheme=m.settings.theme;gameDrawn=true;drawn=false;blanked=false;
+    }
+#endif
+
 public:
 
     // BAUHAUS BOOT IDENTITY
@@ -700,6 +734,10 @@ public:
             m.settings.theme
         );
 
+#if DIAL_BLOCKS_GAME
+        if(m.game.locked()){drawGame(g,m,p);return;}
+        if(gameDrawn){gameDrawn=false;drawn=false;}
+#endif
         if (m.blank(now) &&
             sensorHealthy(m.current.sensor)) {
 

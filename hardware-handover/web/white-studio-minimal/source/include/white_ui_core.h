@@ -9,6 +9,12 @@
 #ifndef DIAL_TIME_PAGES
 #define DIAL_TIME_PAGES 0
 #endif
+#ifndef DIAL_BLOCKS_GAME
+#define DIAL_BLOCKS_GAME 0
+#endif
+#if DIAL_BLOCKS_GAME
+#include "block_game.h"
+#endif
 namespace WhiteUI {
 
 enum class State : uint8_t {
@@ -22,6 +28,9 @@ enum class Page : uint8_t {
     Guide,
 #if DIAL_TIME_PAGES
     Timer, Stopwatch,
+#endif
+#if DIAL_BLOCKS_GAME
+    BlocksGame,
 #endif
     Count
 };
@@ -118,6 +127,10 @@ struct Settings {
 
     uint8_t favorites[3] = {255, 255, 255};
 
+#if DIAL_BLOCKS_GAME
+    // Every physical boot starts in the intended White edition; saved non-theme settings remain valid.
+    void applyBootTheme(){theme=0;}
+#endif
     static constexpr size_t Size = 10;
 
     void encode(uint8_t* b) const {
@@ -409,6 +422,9 @@ public:
     bool timeLocked=false; uint32_t timeSeconds=0; uint8_t timeState=0; // 0 ready, 1 running, 2 paused, 3 complete/limit, 4 stopped
     int timeProgress=0;
 #endif
+#if DIAL_BLOCKS_GAME
+    Blocks::Game game;
+#endif
     uint64_t uptime = 0;
 
     uint32_t lastInput = 0;
@@ -462,6 +478,9 @@ public:
         }
 
         if (settings.autoHome &&
+#if DIAL_BLOCKS_GAME
+            !game.locked() &&
+#endif
 #if DIAL_TIME_PAGES
             page!=Page::Timer && page!=Page::Stopwatch &&
 #endif
@@ -641,6 +660,9 @@ public:
     }
 
     Page visiblePage() const {
+#if DIAL_BLOCKS_GAME
+        if(game.locked())return Page::BlocksGame;
+#endif
 #if DIAL_TIME_PAGES
         if(timeLocked&&(page==Page::Timer||page==Page::Stopwatch))return page;
 #endif
@@ -660,6 +682,9 @@ public:
     bool blank(uint32_t now) const {
 
         return settings.idle &&
+#if DIAL_BLOCKS_GAME
+               !game.locked() &&
+#endif
 #if DIAL_TIME_PAGES
                page!=Page::Timer && page!=Page::Stopwatch &&
 #endif
@@ -992,6 +1017,10 @@ inline Frame makeFrame(const Model& m) {
         put(f.footer,m.timeLocked?(m.timeState==1||m.timeState==2?"TURN L/R TO STOP":"TURN TO BROWSE"):"ROTATE TO BROWSE");
         break;
     }
+#endif
+#if DIAL_BLOCKS_GAME
+    case Page::BlocksGame:
+        put(f.heading,"BLOCKS");put(f.value,"PLAY");put(f.subtitle,"FALLING BLOCKS");put(f.detail,"ROTATE / STOP TO ENTER");break;
 #endif
     case Page::Activity:
 

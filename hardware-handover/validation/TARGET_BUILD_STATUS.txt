@@ -1,2 +1,3 @@
-2026-12-03 — Persistent Time Edition
-PlatformIO and ESP32 toolchain unavailable in this environment. No target build executed; no upload/flash or physical validation. Receiver profile unchanged; new Sender profile esp32s3_rotary_time.
+2026-12-03 — White & Blocks hardware candidate
+PlatformIO CLI not found. No target build performed.
+Sender: esp32s3_rotary_blocks; Receiver: esp32dev_rotary_handover. No flash/upload or actual device verification.
