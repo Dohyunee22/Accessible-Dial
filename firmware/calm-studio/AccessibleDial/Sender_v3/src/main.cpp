@@ -132,11 +132,25 @@ Studio::DNA studioDNA;
 Studio::Sculpture studioArt;
 Studio::Pause studioPause;
 bool studioQuiet=false,studioRestoreCue=false;
+#if defined(DIAL_FEATURES_UX) && DIAL_FEATURES_UX
+#include "quiet_policy.h"
+bool studioAudio=true;
+int policyLast=-1;uint32_t policyAt=0;
+void syncQuietPolicy();
+#endif
 Studio::Profile studioProfile(){
  Studio::Profile p;p.brightness=actual;p.step=dial.step;p.theme=rotaryModel.settings.theme;p.large=rotaryModel.settings.large;p.autoHome=rotaryModel.settings.autoHome;p.idle=rotaryModel.settings.idle;p.adaptive=studioDNA.enabled;p.quiet=studioQuiet;
+#if defined(DIAL_FEATURES_UX) && DIAL_FEATURES_UX
+ p.audio=studioAudio;
+#endif
+ for(int i=0;i<3;i++)p.favorites[i]=rotaryModel.settings.favorites[i];
  p.ambient=contextBand(millis())>=0?ambient.raw:-1;return p;
 }
-void studioLinkLost(){studioJournal.resetLink();studioDNA.reset();studioArt.stop();studioRestoreCue=false;rotary.cancel();}
+void studioLinkLost(){
+#if defined(DIAL_FEATURES_UX) && DIAL_FEATURES_UX
+ policyLast=-1;
+#endif
+ studioJournal.resetLink();studioDNA.reset();studioArt.stop();studioRestoreCue=false;rotary.cancel();}
 void studioComplete(int v){
  if(!studioJournal.active)return;
  if(sensorHealth!=ReportHardware::SensorHealth::Healthy){studioJournal.abort();rotaryModel.message("RESTORE UNCERTAIN",millis());return;}
@@ -144,6 +158,10 @@ void studioComplete(int v){
  if(!studioJournal.complete(v,millis(),p)){rotaryModel.message("RESTORE UNCERTAIN",millis());return;}
  rotaryModel.settings.theme=p.theme;rotaryModel.settings.large=p.large;rotaryModel.settings.autoHome=p.autoHome;rotaryModel.settings.idle=p.idle;
  dial.profile(p.step);studioDNA.enabled=p.adaptive;studioDNA.reset();studioQuiet=p.quiet;
+#if defined(DIAL_FEATURES_UX) && DIAL_FEATURES_UX
+ studioAudio=p.audio;
+#endif
+ for(int i=0;i<3;i++)rotaryModel.settings.favorites[i]=p.favorites[i];
  rotaryModel.message(simulated?"SIMULATED RESTORE":"PROFILE RESTORED",millis());
  studioJournal.observe(studioProfile());
  studioRestoreCue=true;
@@ -559,8 +577,19 @@ bool sendRequest(const char* topic,uint32_t id,int value,const char* cue="endpoi
  Serial.printf("%s %s %s\n",simulated?"SIM_TX":"TX",topic,out);
  return !doc.overflowed() && n<sizeof(out) && (simulated||mqtt.publish(topic,reinterpret_cast<const uint8_t*>(out),n,false));
 }
+#if defined(DIAL_FEATURES_UX) && DIAL_FEATURES_UX
+void syncQuietPolicy(){
+ if(simulated||!ready()||queryPending||!actualKnown)return;
+ uint32_t now=millis();auto mode=QuietPolicy::select(studioAudio,studioQuiet,focus.running,rotaryModel.blank(now));
+ if(policyLast==int(mode)&&uint32_t(now-policyAt)<1000u)return;
+ if(sendRequest(FEEDBACK_TOPIC,++seq,int(QuietPolicy::encode(mode)),"sonic")){policyLast=int(mode);policyAt=now;}
+}
+#endif
 void dispatch(){
  if(!ready()||pending||queryPending)return;
+#if defined(DIAL_FEATURES_UX) && DIAL_FEATURES_UX
+ syncQuietPolicy();
+#endif
  if(dial.value==actual){
   if(endpointQueued==actual){endpointQueued=-1;if(!sendRequest(FEEDBACK_TOPIC,++seq,actual))feedback("ENDPOINT_TX_FAILED");}
   else endpointQueued=-1;
@@ -699,8 +728,12 @@ Sonic::Rate navRate;
 bool sonicMayPlay=false;
 void sonicEvent(Sonic::Cue cue){
  if(simulated||!ready()||queryPending||!actualKnown)return;
+#if defined(DIAL_FEATURES_UX) && DIAL_FEATURES_UX
+ syncQuietPolicy();
+ if(!studioAudio&&cue!=Sonic::Cue::Stop)return;
+#endif
 #if DIAL_STUDIO_UX
- if(Sonic::transient(cue)&&Studio::quietNavigation(studioQuiet))return;
+ if((Sonic::transient(cue)||cue==Sonic::Cue::Enter)&&(studioQuiet||focus.running||rotaryModel.blank(millis())))return;
  if(cue>=Sonic::Cue::Note0&&cue<=Sonic::Cue::Note7&&!navRate.allow(millis(),100u))return;
 #endif
  if(Sonic::transient(cue)&&!navRate.allow(millis(),
@@ -744,6 +777,9 @@ void studioAction(int action,uint32_t now){
  case 12:sonicEvent(Sonic::Cue::Trout);rotaryModel.message("SIGNATURE REQUEST",now);return;
  case 13:rotary.cancel();rotaryModel.action({WhiteUI::Action::Home,0},now);rotary.target=WhiteUI::Page::Light;rotary.armed=true;rotary.at=now;rotaryModel.message("STOP TO ENTER",now);return;
  case 14:if(!studioPause.toggle(focus,now)){rotaryModel.message("NO RUNNING FOCUS",now);sonicEvent(Sonic::Cue::Warning);return;}rotaryModel.message(studioPause.paused()?"FOCUS PAUSED":"FOCUS RESUMED",now);break;
+#if defined(DIAL_FEATURES_UX) && DIAL_FEATURES_UX
+ case 17:studioAudio=!studioAudio;syncQuietPolicy();rotaryModel.message(studioAudio?"AUDIO ON":"AUDIO OFF",now);return;
+#endif
  case 15:case 16:{int v=echo(studioJournal.candidate(action-15),ambient.raw,contextBand(now)>=0);if(v<0){rotaryModel.message("NO FRESH COMPARISON",now);sonicEvent(Sonic::Cue::Warning);}else rotaryModel.message(action==15?"CAPSULE 1 ECHO":"CAPSULE 2 ECHO",now);return;}
  default:return;
  }

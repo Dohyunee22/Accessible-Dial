@@ -1,0 +1,1 @@
+NOT RUN: PlatformIO unavailable. Sender/Receiver new main.cpp paths not target-compiled. Physical verification not performed. Motor driver integration not included.

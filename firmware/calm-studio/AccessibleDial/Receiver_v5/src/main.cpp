@@ -306,6 +306,10 @@ void applyOutput(int value){
 using audio::Note;
 Note pattern[audio::Capacity];
 bool changeAudio=true, changeCueSeen=false;
+#if defined(DIAL_FEATURES_UX) && DIAL_FEATURES_UX
+#include "quiet_policy.h"
+QuietPolicy::Lease audioPolicy;
+#endif
 uint32_t lastChangeCue=0;
 int soundCount=0, soundIndex=0;
 uint32_t soundAt=0;
@@ -335,10 +339,18 @@ Sonic::Rate sonicNavRate,sonicWarnRate;
 void sonicStopMusic(){if(soundCount&&sonicPriority==Sonic::Music){silence();soundCount=0;sonicPriority=0;}}
 void sonicPlay(const audio::Pattern& p,int priority){
  if(!p.count||!buzzerAvailable)return;
+#if defined(DIAL_FEATURES_UX) && DIAL_FEATURES_UX
+ auto mode=audioPolicy.get(millis());if(mode==QuietPolicy::Mute)return;
+#endif
  if(soundCount&&!Sonic::mayReplace(sonicPriority,priority))return;
  sonicPriority=priority;play(p.notes,p.count);
 }
 void sonicEvent(Sonic::Cue cue){
+#if defined(DIAL_FEATURES_UX) && DIAL_FEATURES_UX
+ QuietPolicy::Mode newMode;
+ if(QuietPolicy::decode(cue,newMode)){audioPolicy.set(newMode,millis());if(newMode==QuietPolicy::Mute||(newMode==QuietPolicy::Quiet&&sonicPriority==Sonic::Navigation)){silence();soundCount=0;sonicPriority=0;}return;}
+ if(audioPolicy.get(millis())==QuietPolicy::Quiet&&(Sonic::transient(cue)||cue==Sonic::Cue::Enter))return;
+#endif
  if(cue==Sonic::Cue::Stop){sonicStopMusic();return;}
  #if DIAL_ADAPTIVE_UX
  if(cue!=Sonic::Cue::Secret)sonicStopMusic();
@@ -410,7 +422,11 @@ void applyCommand(const Command& c){
  current.value=c.value; current.seq=c.seq;
  snprintf(current.requestSource,sizeof(current.requestSource),"%s",c.source);
 #if DIAL_SONIC_UX
- if(changed&&changeAudio){if(c.value==0||c.value==100)limitSound();else if(sonicNavRate.allow(millis(),100u))sonicPlay(Sonic::brightness(oldValue,c.value),Sonic::Navigation);}
+ if(changed&&changeAudio
+#if defined(DIAL_FEATURES_UX) && DIAL_FEATURES_UX
+ &&audioPolicy.get(millis())==QuietPolicy::Normal
+#endif
+ ){if(c.value==0||c.value==100)limitSound();else if(sonicNavRate.allow(millis(),100u))sonicPlay(Sonic::brightness(oldValue,c.value),Sonic::Navigation);}
 #else
  if(changed && (c.value==0||c.value==100)) limitSound();
  else if(changed)changeSound();
@@ -422,12 +438,19 @@ void processRemote(const Command& c){
  if(!acceptingRemote.load()||c.epoch!=connectionEpoch.load())return;
  if(guardEpoch!=c.epoch){guardEpoch=c.epoch;sequenceGuard.reset();seen=ReplayCache{};}
 #if DIAL_ROTARY_ONLY
- if(rotaryEpoch!=c.epoch){rotaryEpoch=c.epoch;rotaryOwner.clear();rotaryLease.clear();}
+ if(rotaryEpoch!=c.epoch){rotaryEpoch=c.epoch;rotaryOwner.clear();rotaryLease.clear();
+#if defined(DIAL_FEATURES_UX) && DIAL_FEATURES_UX
+ audioPolicy.clear();
+#endif
+ }
  if(!rotaryOwner.allow(c.source,c.value==-1,millis()))return;
  if(strcmp(lastRotaryOwner,c.source)){
   // A newly bound dial has its own sequence space; old owners are blocked above.
   snprintf(lastRotaryOwner,sizeof(lastRotaryOwner),"%s",c.source);
   sequenceGuard.reset();seen=ReplayCache{};rotaryLease.clear();
+#if defined(DIAL_FEATURES_UX) && DIAL_FEATURES_UX
+ audioPolicy.clear();
+#endif
  }
 #endif
  // Query goes through the same FIFO as commands: snapshot after earlier requests.
@@ -457,7 +480,13 @@ void processRemote(const Command& c){
 #endif
  // -2/-3 are validated feedback events, not brightness changes.
  if(c.value==-2||c.value==-3){
-  if(endpointMatches(c.value,current.value)){limitSound();Serial.println("REMOTE ENDPOINT SOUND");}
+  if(endpointMatches(c.value,current.value)){
+#if defined(DIAL_FEATURES_UX) && DIAL_FEATURES_UX
+ if(audioPolicy.get(millis())==QuietPolicy::Normal)limitSound();
+#else
+ limitSound();
+#endif
+ Serial.println("REMOTE ENDPOINT SOUND");}
   else queueError("endpoint_not_current",c);
   return;
  }

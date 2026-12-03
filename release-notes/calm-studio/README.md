@@ -26,3 +26,6 @@ See each source README for dependencies and limitations. Deploy only the web `si
 
 ## Concept Interface update
 Separate Stopwatch and Timer tabs, direct grouped control navigation, and eight live virtual concept states. The original physical rotary-only firmware is preserved.
+
+## Hardware features candidate
+See [feature integration](../../firmware/calm-studio/AccessibleDial/feature_validation/README.md) for new paired profiles, test results and limitations. Hardware target and motor drive not qualified. The web remains a virtual laboratory.

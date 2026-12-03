@@ -39,7 +39,13 @@ struct Controller {
  int filterClicks(Model& m,int clicks,uint32_t now){if(clicks)motion(m,now);return nav.filter(clicks,now,brightnessMode());}
  static int count(Page p){
 #if DIAL_STUDIO_UX
- switch(p){case Page::Control:return 6;case Page::Accessibility:return 10;case Page::Favorites:return 15;case Page::Trend:return 5;case Page::Performance:return 3;case Page::Activity:return 12;case Page::Guide:return 6;case Page::System:return 8;default:break;}
+ switch(p){case Page::Control:return 6;case Page::Accessibility:
+#if defined(DIAL_FEATURES_UX) && DIAL_FEATURES_UX
+ return 11;
+#else
+ return 10;
+#endif
+ case Page::Favorites:return 15;case Page::Trend:return 5;case Page::Performance:return 3;case Page::Activity:return 12;case Page::Guide:return 6;case Page::System:return 8;default:break;}
 #endif
  switch(p){case Page::Light:return 1;case Page::Control:return 3;case Page::Suggestion:return DIAL_CONTEXT_UX?6:2;case Page::Network:return 2;case Page::Accessibility:return 8;case Page::Favorites:return DIAL_CONTEXT_UX?9:6;case Page::Activity:return DIAL_CONTEXT_UX?10:DIAL_ADAPTIVE_UX?6:2;case Page::Performance:case Page::Trend:return 2;case Page::System:return DIAL_ADAPTIVE_UX?7:5;case Page::Guide:return DIAL_SONIC_UX?3:2;default:return 0;}}
  static const char* label(Page p,int n){
@@ -47,6 +53,9 @@ struct Controller {
 #if DIAL_STUDIO_UX
   // Existing indices never move. Extended actions use one bounded table.
   if(p==Page::Control&&n>=3&&n<6){const char* a[]={"TOGGLE DIAL DNA","DIAL DNA STATUS","CANCEL"};return a[n-3];}
+#if defined(DIAL_FEATURES_UX) && DIAL_FEATURES_UX
+  if(p==Page::Accessibility&&n==10)return "TOGGLE AUDIO";
+#endif
   if(p==Page::Accessibility&&n>=8&&n<10)return n==8?"TOGGLE QUIET":"CANCEL";
   if(p==Page::Favorites&&n>=9&&n<15){const char* a[]={"STORE CAPSULE 1","RESTORE CAPSULE 1","STORE CAPSULE 2","RESTORE CAPSULE 2","RECALL LAST STATE","CANCEL"};return a[n-9];}
   if(p==Page::Trend&&n>=2&&n<5)return n==2?"AMBIENT RHYTHM":n==3?"COMPARE CAPSULE 1":"COMPARE CAPSULE 2";
@@ -78,6 +87,11 @@ struct Controller {
   if(wasBlank){cancel();return {};}
   if(!editing){
    int n=int(Page::Count); int v=(int(m.page)+clicks%n+n)%n;
+#if defined(DIAL_FEATURES_UX) && DIAL_FEATURES_UX
+   // Activity adjacent to Light; stable page IDs and existing renderers preserved.
+   static const Page order[]={Page::Light,Page::Activity,Page::Environment,Page::Control,Page::Suggestion,Page::Network,Page::Accessibility,Page::Guide,Page::Favorites,Page::Trend,Page::Performance,Page::Sensor,Page::System};
+   int i=0;while(i<n&&order[i]!=m.page)++i;if(i==n)i=0;v=int(order[(i+clicks%n+n)%n]);
+#endif
    m.action({Action::Select,uint8_t(v)},now); target=m.page;armed=count(target)>0;
    m.message(armed?"STOP TO ENTER":"ROTATE TO BROWSE",now);return {};
   }
@@ -107,7 +121,11 @@ struct Controller {
   // Every new option is confirmed, one-shot, and rejects unavailable state.
   int studio=-1;
   if(p==Page::Control&&o>=3)studio=o==3?0:o==4?1:99;
-  else if(p==Page::Accessibility&&o>=8)studio=o==8?2:99;
+  else if(p==Page::Accessibility&&o>=8){studio=o==8?2:99;
+#if defined(DIAL_FEATURES_UX) && DIAL_FEATURES_UX
+ if(o==10)studio=17;
+#endif
+ }
   else if(p==Page::Favorites&&o>=9)studio=o<14?3+o-9:99;
   else if(p==Page::Trend&&o>=2)studio=o==2?8:o==3?15:16;
   else if(p==Page::Performance&&o==2)studio=9;

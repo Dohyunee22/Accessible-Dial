@@ -452,3 +452,13 @@ Host-validated release candidate; ESP32 target and physical validation remain pe
 
 Separate Stopwatch and Timer, grouped control navigation, and eight live virtual concept states. Existing physical firmware remains unchanged. Browser simulation only.
 <!-- END-CONCEPT-INTERFACE-RELEASE -->
+
+<!-- HARDWARE-FEATURES-CANDIDATE -->
+## Hardware Features Candidate
+
+- [Web project and design coverage](web/white-studio-minimal/README.md)
+- [Concept verification](web/white-studio-minimal/tests/CONCEPT_RESULTS.txt)
+- [Virtual lab](https://accessible-dial-white.netlify.app/)
+
+Separate Stopwatch and Timer, grouped control navigation, and eight live virtual concept states. Feature candidate Sender/Receiver profiles added; see firmware/calm-studio/AccessibleDial/feature_validation/README.md. Target compile and physical tests pending. Browser simulation only.
+<!-- END-HARDWARE-FEATURES-CANDIDATE -->

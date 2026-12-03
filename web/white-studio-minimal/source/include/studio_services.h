@@ -7,9 +7,10 @@ using WhiteUI::percentOK; using WhiteUI::stepOK;
 // All services are bounded, session-local and independent of motor control.
 struct Profile {
  int brightness=-1,step=1; uint8_t theme=0; bool large=true,autoHome=true,idle=false,adaptive=false,quiet=false;
+ bool audio=true; uint8_t favorites[3]={255,255,255}; // web profile extension
  int ambient=-1; // metadata only; never restored as sensor input
- bool valid()const{return percentOK(brightness)&&stepOK(step)&&theme<=2;}
- bool same(const Profile& b)const{return brightness==b.brightness&&step==b.step&&theme==b.theme&&large==b.large&&autoHome==b.autoHome&&idle==b.idle&&adaptive==b.adaptive&&quiet==b.quiet;}
+ bool valid()const{return percentOK(brightness)&&stepOK(step)&&theme<=2&&(favorites[0]<=100||favorites[0]==255)&&(favorites[1]<=100||favorites[1]==255)&&(favorites[2]<=100||favorites[2]==255);}
+ bool same(const Profile& b)const{return brightness==b.brightness&&step==b.step&&theme==b.theme&&large==b.large&&autoHome==b.autoHome&&idle==b.idle&&adaptive==b.adaptive&&quiet==b.quiet&&audio==b.audio&&favorites[0]==b.favorites[0]&&favorites[1]==b.favorites[1]&&favorites[2]==b.favorites[2];}
 };
 struct Journal {
  Profile current,previous,capsule[2],target; bool active=false; uint32_t at=0;

@@ -11,6 +11,9 @@ enum class Cue : int { Up=0, Down, Enter, Option, Applied, Cancel, Warning, Trou
 #if defined(DIAL_STUDIO_UX) && DIAL_STUDIO_UX
  Note0,Note1,Note2,Note3,Note4,Note5,Note6,Note7,
 #endif
+#if defined(DIAL_FEATURES_UX) && DIAL_FEATURES_UX
+ PolicyNormal,PolicyQuiet,PolicyMute,
+#endif
  Count };
 inline bool valid(int n){return n>=0&&n<int(Cue::Count);}
 inline int encode(int n){return valid(n)?-4000-n:0;}

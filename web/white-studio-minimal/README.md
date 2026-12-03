@@ -24,3 +24,6 @@ Top-level Control, Stopwatch, Timer, Design Gallery and System Lab. Control grou
 
 ## Build and verification
 `bash build.sh` requires clang++ with wasm32 and wasm-ld, Python 3. `node tests/test_core.cjs` checks the original rotary API and 20,000 random events. `node tests/test_concept.cjs` checks new direct actions, guards, exact time semantics and context. `python3 tests/browser_check.py` requires Playwright/Chromium and tests all eight concept states, controls, time tools, responsive layout. `python3 tests/media_check.py` checks both original MP4s. Earlier footer/header/media reports record earlier releases, not new validation. All physical firmware source and shared headers remain unchanged; browser bridge and WASM updated. ESP32 target build, real hardware, actual deployed URL, persistence across reload, sound audibility and other browsers were not verified in this environment.
+
+## Feature detail integration
+Preference Learning shows actual recent observations and incremental recommendation. Profiles show saved brightness, theme, audio, sensitivity, ADC and presets. Audio shows the actual policy and active sculpture note; mute and exit are connected to WASM. All virtual, session-only unless explicitly saved by existing settings path. See `tests/FEATURE_RESULTS.txt`.
