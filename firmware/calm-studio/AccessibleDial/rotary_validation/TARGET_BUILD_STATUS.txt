@@ -1,0 +1,3 @@
+NEW INTEGRATED TARGET BUILD: NOT RUN (PlatformIO CLI and ESP32 toolchain absent in this environment).
+/opt/pyvenv/bin/python: No module named platformio
+Historical build logs in Master are not evidence of this new profile.

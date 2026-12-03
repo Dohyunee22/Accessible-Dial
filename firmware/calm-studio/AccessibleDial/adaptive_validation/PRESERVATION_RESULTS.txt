@@ -1,0 +1,14 @@
+Baseline files: 991
+Deleted: 0
+Modified existing source/config files: 9
+Unchanged prior files before manifest refresh: 982
+AccessibleDial/Receiver_v5/include/audio_feedback.h
+AccessibleDial/Receiver_v5/include/sonic_audio.h
+AccessibleDial/Receiver_v5/include/sonic_wire.h
+AccessibleDial/Receiver_v5/platformio.ini
+AccessibleDial/Receiver_v5/src/main.cpp
+AccessibleDial/Sender_v3/include/rotary_ui.h
+AccessibleDial/Sender_v3/include/sonic_wire.h
+AccessibleDial/Sender_v3/platformio.ini
+AccessibleDial/Sender_v3/src/main.cpp
+Existing renderers, graphics, matrix patterns, haptic code, and configurations: byte-identical. Original audio profile unchanged by conditional compilation; source files changed as listed. Manifest regenerated below.

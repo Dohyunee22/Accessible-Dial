@@ -1,0 +1,3 @@
+# Accessible Dial — Master Hardened + Rotary-only integration
+
+This is a new revision of the original Master archive, with all original historical files retained and six active source/configuration files changed (plus the current manifest). The original archive is not overwritten. See `AccessibleDial/rotary_validation/README.md` for operation, preserved design, target profiles, host test results, and remaining limitations. `AccessibleDial/rotary_validation/BENCH_ACCEPTANCE.md` lists pending physical acceptance criteria. Historical Master build logs do not apply to this new revision. No ESP32 target build or hardware deployment was performed here.

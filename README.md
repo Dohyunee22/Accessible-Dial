@@ -382,3 +382,41 @@ Those complete build dependencies are not bundled here.
 **Accessible Dial / Bauhaus White Edition**
 
 Software prototype and technical portfolio.
+
+<!-- CALM-STUDIO-RELEASE -->
+
+## Latest Development — Calm Studio
+
+**Accessible Dial — Adaptive Multimodal IoT Interface**
+
+A rotary-only embedded interface combining
+context awareness, adaptive interaction,
+multimodal feedback and creative accessibility.
+
+### Firmware
+
+- [Complete embedded source](firmware/calm-studio/)
+- [Calm Studio firmware documentation](firmware/calm-studio/CALM_README_FIRST.md)
+- [Sender and Receiver](firmware/calm-studio/AccessibleDial/)
+- [Haptic review](firmware/calm-studio/AccessibleDial_Haptic_Review/)
+
+### Web Engineering
+
+- [White Studio Minimal](web/white-studio-minimal/)
+- [C++ and WebAssembly source](web/white-studio-minimal/source/)
+- [Static deployment files](web/white-studio-minimal/site/)
+- [Live virtual lab](https://accessible-dial-white.netlify.app/)
+
+### Software Validation
+
+- [Release documentation](release-notes/calm-studio/README.md)
+- [Firmware host tests](release-notes/calm-studio/PUBLIC_HOST_RESULTS.txt)
+- [Web core tests](release-notes/calm-studio/WEB_CORE_RESULTS.txt)
+
+Host and browser-core validation completed.
+ESP32 target compilation and physical hardware
+integration remain pending.
+
+The browser is a virtual lab, not a live hardware controller.
+
+<!-- END-CALM-STUDIO-RELEASE -->
