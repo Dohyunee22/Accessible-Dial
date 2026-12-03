@@ -15,10 +15,13 @@ jobs:
       run:
         working-directory: hardware-handover/web/white-studio-minimal
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
         with:
           node-version: '22'
+          package-manager-cache: false
       - name: Install compiler
         run: |
           sudo apt-get update
@@ -29,9 +32,7 @@ jobs:
         run: |
           set -o pipefail
           bash build.sh
-          for test in test_core test_concept test_handover test_blocks_web; do
-            node "tests/$test.cjs"
-          done
+          bash test.sh
       - name: Browser interaction regression
         run: |
           python3 -m venv "$RUNNER_TEMP/ad-browser"
@@ -43,7 +44,7 @@ jobs:
           python3 -m zipfile -c "$RUNNER_TEMP/accessible-dial-web.zip" site
           cd "$RUNNER_TEMP"
           sha256sum accessible-dial-web.zip > accessible-dial-web.zip.sha256
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: accessible-dial-web
           path: |
@@ -58,7 +59,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: accessible-dial-web
       - name: Publish tested bundle
@@ -69,7 +70,8 @@ jobs:
         run: |
           sha256sum -c accessible-dial-web.zip.sha256
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" accessible-dial-web.zip accessible-dial-web.zip.sha256 --clobber
+            echo "Release already exists; use a new tag for new artifacts."
+            exit 1
           else
             gh release create "$RELEASE_TAG" accessible-dial-web.zip accessible-dial-web.zip.sha256 --verify-tag --title "$RELEASE_TAG" --notes 'Source-built WebAssembly SIL virtual lab; core and browser interaction checks passed. Serve the extracted site directory over HTTP.'
           fi

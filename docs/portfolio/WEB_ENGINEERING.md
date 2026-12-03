@@ -27,3 +27,7 @@ SVG is used for scalable visual presentation, with the controller supplying stat
 The Node suites check freshly built standalone WASM. Browser tests exercise actual DOM interaction, width and video behavior. Recorded pre-migration verification rebuilt the earlier self-contained HTML and WASM; the current migration changes HTML packaging, not C++ behavior. These are three distinct checks: algorithm regression, browser presentation and build reproduction.
 
 The public demo is available at [Accessible Dial White Studio](https://accessible-dial-white.netlify.app/). The [source template](../../hardware-handover/web/white-studio-minimal/source/index.template.html), [bridge](../../hardware-handover/web/white-studio-minimal/source/bridge.cpp), [build script](../../hardware-handover/web/white-studio-minimal/build.sh) and [test directory](../../hardware-handover/web/white-studio-minimal/tests/) provide reproducible evidence. See [verification](VERIFICATION.md) for commands and limitations.
+
+## Source ownership
+
+The build resolves 15 identical shared headers directly from maintained firmware sources through a temporary include directory. The two web-specific adapters are retained separately. See [source ownership](SOURCE_OWNERSHIP.md) for the maintenance boundary.

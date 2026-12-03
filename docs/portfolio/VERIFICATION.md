@@ -18,10 +18,7 @@ With clang++ (wasm32), wasm-ld and Node.js installed, from the repository root:
 ```bash
 cd hardware-handover/web/white-studio-minimal
 bash build.sh
-node tests/test_core.cjs
-node tests/test_concept.cjs
-node tests/test_handover.cjs
-node tests/test_blocks_web.cjs
+bash test.sh
 ```
 
 These tests load the freshly built `site/core.wasm`. They check navigation, logical ACK behavior, preferences, timer/stopwatch state, fault gates, game rules and bounded outputs. The 20,000-event sequence uses a fixed seed; it does not represent 20,000 physical trials. All four scripts were also rerun on the public release archive during this portfolio documentation update and passed.
@@ -59,4 +56,4 @@ The 399-entry manifest and recorded pre-migration build evidence describe the ea
 
 ## Source-first migration checks
 
-The migration retains the original firmware and C++ web controller. A clean wasm32 build with clang 17 passed the four Node regression suites. The generated HTML is 56,797 bytes, with the WASM and design board loaded as separate files. The browser scripts now serve the static directory over local HTTP; this environment blocked localhost navigation, so the updated HTTP browser run is scheduled in CI and is not recorded as passed locally. Media playback is a separate browser check.
+The migration retains the original firmware and C++ web controller. A clean wasm32 build with clang 17 passed the four Node regression suites. The generated HTML is 56,797 bytes, with the WASM and design board loaded as separate files. The browser scripts now serve the static directory over local HTTP; the original local HTTP run was blocked by its environment. The subsequent GitHub-hosted run [47151180970](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/runs/47151180970) passed source compilation, core and browser regression. The tag run [47151883485](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/runs/47151883485) also published the verified [v1.0.0 bundle](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/releases/tag/sil-v1.0.0) and SHA-256 file. These runs precede the shared-header refactor; its new CI result must be assessed separately.

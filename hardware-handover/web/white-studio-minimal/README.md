@@ -8,10 +8,7 @@ Requirements: clang++ with wasm32 support, wasm-ld, Node.js 22, Python 3. From t
 
 ```bash
 bash build.sh
-node tests/test_core.cjs
-node tests/test_concept.cjs
-node tests/test_handover.cjs
-node tests/test_blocks_web.cjs
+bash test.sh
 python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 ```
 
@@ -25,3 +22,7 @@ python3 tests/media_check.py
 ```
 
 Earlier browser scripts and `SHA256SUMS` document the pre-migration release, including its self-contained HTML. Current regression checks use the freshly built module. The original physical firmware source remains unchanged.
+
+## Shared source ownership
+
+`source/shared_headers.json` maps 15 common headers to the maintained Sender/Receiver firmware paths. The build stages those files in a temporary include directory, preserving include resolution. Two web-specific adapters remain in `source/include/`: `context_services.h` and `sonic_wire.h`. The firmware sources themselves are unchanged. Historical manifests describe their original snapshots, not this source layout.

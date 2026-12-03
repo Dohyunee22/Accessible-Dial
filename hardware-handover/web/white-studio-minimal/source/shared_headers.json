@@ -1,0 +1,17 @@
+{
+  "adaptive_session.h": "firmware/AccessibleDial/Sender_v3/include/adaptive_session.h",
+  "audio_feedback.h": "firmware/AccessibleDial/Receiver_v5/include/audio_feedback.h",
+  "block_game.h": "firmware/AccessibleDial/Sender_v3/include/block_game.h",
+  "calm_input.h": "firmware/AccessibleDial/Sender_v3/include/calm_input.h",
+  "dial_logic.h": "firmware/AccessibleDial/Sender_v3/include/dial_logic.h",
+  "matrix_extended.h": "firmware/AccessibleDial/Receiver_v5/include/matrix_extended.h",
+  "matrix_frame.h": "firmware/AccessibleDial/Receiver_v5/include/matrix_frame.h",
+  "report_hardware.h": "firmware/AccessibleDial/Sender_v3/include/report_hardware.h",
+  "rotary_ui.h": "firmware/AccessibleDial/Sender_v3/include/rotary_ui.h",
+  "rotary_wire.h": "firmware/AccessibleDial/Sender_v3/include/rotary_wire.h",
+  "sonic_audio.h": "firmware/AccessibleDial/Receiver_v5/include/sonic_audio.h",
+  "studio_services.h": "firmware/AccessibleDial/Sender_v3/include/studio_services.h",
+  "time_session.h": "firmware/AccessibleDial/Sender_v3/include/time_session.h",
+  "white_ui_core.h": "firmware/AccessibleDial/Sender_v3/include/white_ui_core.h",
+  "white_ui_view.h": "firmware/AccessibleDial/Sender_v3/include/white_ui_view.h"
+}
