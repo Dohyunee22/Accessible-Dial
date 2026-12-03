@@ -1,12 +1,27 @@
-# Accessible Dial — White Studio / White & Blocks
+# White Studio — SIL web application
 
-2026-12-03 · 16 LCD pages · 89 menu labels · 15 logical matrix patterns · browser simulation only.
+Selected embedded C++ modules are compiled for WebAssembly and exercised through a virtual platform adapter. The browser supplies virtual rotary input, a simulated receiver and simulated sensor state. The static site is served over HTTP; it is not a live device connection.
 
-## Web input
-The left sidebar and action shortcuts are enabled by default. Left/right direction buttons, drag, wheel and keyboard input all feed the same virtual rotary controller. The optional shortcut checkbox preserves a rotary-only demonstration. Time tools and Blocks retain ownership of the display while running or holding results; a turn stops a clock and a subsequent turn after 700 ms reopens navigation. Blocks moves left/right, rotates once after 650 ms of rest, exits after eight seconds without motion. White is applied after loading saved settings at initialization. Existing brightness, accessibility, profiles and diagnostic tools remain. No actual hardware, network or motor control.
+## Build and run
 
-## Gallery
-Original design board, Studio Groove landscape (16:9), Studio Groove portrait (9:16). Other promotional films removed; original approved assets unchanged. Functional firmware sound cues are separate.
+Requirements: clang++ with wasm32 support, wasm-ld, Node.js 22, Python 3. From this directory:
 
-## Build and verify
-`bash build.sh` (clang++ wasm32 + wasm-ld + Python 3). Prebuilt files in `site/`; embedded WASM matches standalone. Run `node tests/test_core.cjs`, `node tests/test_concept.cjs`, `node tests/test_handover.cjs`, `node tests/test_blocks_web.cjs`, `python3 tests/white_blocks_browser.py`, `python3 tests/media_check.py` (Playwright/Chromium). `WHITE_BLOCKS_WEB_*` and `ASSET_PRESERVATION.txt` are the latest checks; earlier scripts and logs document older releases. Deploy contents of `site/` only to existing Netlify site. No live deployment or physical target verification performed here.
+```bash
+bash build.sh
+node tests/test_core.cjs
+node tests/test_concept.cjs
+node tests/test_handover.cjs
+node tests/test_blocks_web.cjs
+python3 -m http.server 8000 --bind 127.0.0.1 --directory site
+```
+
+Open http://127.0.0.1:8000. `source/index.template.html` is the maintained HTML/CSS/JS source; the build produces `site/index.html` and `site/core.wasm`. The template fetches WASM and references original assets by relative URL. `site/assets/` contains versioned input media; the original board and two Studio Groove films remain unchanged. Generated HTML and WASM are excluded from Git. The CI workflow builds from source and packages the complete static site for download or tag-based release. Serve or deploy the whole `site/` directory, not individual files.
+
+Current browser checks (Playwright with Chromium; set `CHROMIUM_PATH` if using a custom executable):
+
+```bash
+python3 tests/white_blocks_browser.py
+python3 tests/media_check.py
+```
+
+Earlier browser scripts and `SHA256SUMS` document the pre-migration release, including its self-contained HTML. Current regression checks use the freshly built module. The original physical firmware source remains unchanged.

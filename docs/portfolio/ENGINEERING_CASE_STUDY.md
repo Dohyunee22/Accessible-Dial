@@ -4,7 +4,7 @@
 
 ## Problem and design constraints
 
-The project explores a single rotary input as an alternative to multi-button navigation. The software must distinguish browsing, selecting, editing and active local applications, keep pending device state distinct from confirmation, and present failures without implying a successful physical action. Accessibility is a design objective; user testing and accessibility compliance have not been established.
+The project uses a single rotary input as an alternative to multi-button navigation. Software-in-the-loop separates the controller from peripheral and transport adapters so deterministic interaction and fault scenarios can be exercised ahead of target integration. The software must distinguish browsing, selecting, editing and active local applications, keep pending device state distinct from confirmation, and present failures without implying a successful physical action. Accessibility is a design objective; user testing and accessibility compliance have not been established.
 
 ## Architecture and trade-offs
 

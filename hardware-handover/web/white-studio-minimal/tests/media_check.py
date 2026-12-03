@@ -1,15 +1,12 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-import base64, os
-root=Path(__file__).resolve().parents[1]/'site'
-html=(root/'index.html').read_text()
-# In-memory substitution only for the test runner; delivered HTML uses relative paths.
-for name in ['studio-groove-16x9.mp4','studio-groove-9x16.mp4']:
-    html=html.replace('assets/media/'+name,'data:video/mp4;base64,'+base64.b64encode((root/'assets/media'/name).read_bytes()).decode())
+import os
+from local_site import serve
+url=serve()
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),args=['--no-sandbox'])
+    b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or ('/usr/bin/chromium' if Path('/usr/bin/chromium').exists() else None),args=['--no-sandbox'])
     page=b.new_page(viewport={'width':1440,'height':1000}); errors=[]; page.on('pageerror',lambda e:errors.append(str(e)))
-    page.set_content(html);page.wait_for_function("document.querySelector('#ready').textContent.includes('VIRTUAL ONLY')")
+    page.goto(url);page.wait_for_function("document.querySelector('#ready').textContent.includes('VIRTUAL ONLY')")
     page.get_by_role('button',name='Design Gallery').click(); videos=page.locator('.studio-films video'); assert videos.count()==2
     for v in videos.all(): assert v.evaluate('v=>v.controls&&!v.autoplay&&v.paused')
     page.wait_for_function("Array.from(document.querySelectorAll('.studio-films video')).every(v=>v.readyState>=1)",timeout=10000)
@@ -19,6 +16,6 @@ with sync_playwright() as p:
     videos.nth(1).evaluate('v=>v.play()');page.wait_for_function("document.querySelectorAll('.studio-films video')[0].paused && !document.querySelectorAll('.studio-films video')[1].paused")
     page.get_by_role('button',name='Control',exact=True).click();assert all(v.evaluate('v=>v.paused') for v in videos.all())
     page.get_by_role('button',name='Design Gallery').click();page.screenshot(path=os.environ.get('MEDIA_SCREENSHOT','/tmp/AccessibleDial_Studio_Groove_Gallery.png'),full_page=True)
-    mobile=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True);mobile.set_content(html);mobile.get_by_role('button',name='Design Gallery').click();assert mobile.evaluate('document.documentElement.scrollWidth<=innerWidth');assert not errors,errors
-    print('PASS: Chromium in-memory MP4: native controls, dimensions, no autoplay, playback, mutual pause, tab pause, mobile no overflow.')
+    mobile=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True);mobile.goto(url);mobile.get_by_role('button',name='Design Gallery').click();assert mobile.evaluate('document.documentElement.scrollWidth<=innerWidth');assert not errors,errors
+    print('PASS: Chromium HTTP-served MP4: native controls, dimensions, no autoplay, playback, mutual pause, tab pause, mobile no overflow.')
     b.close()

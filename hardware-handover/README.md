@@ -11,3 +11,7 @@ Hardware integration candidate, December 2026. 16 LCD pages, 89 menu labels, 15 
 - [Independent final verification](validation/FINAL_INDEPENDENT_VERIFICATION.txt)
 
 Host and browser tests only. ESP32 target builds, physical measurements and active haptics remain pending. The browser is an offline virtual simulation. Public package excludes internal reports and archived originals.
+
+## Source-first SIL revision
+
+The firmware is retained unchanged. The web build now generates ignored HTML and WASM from source. `SHA256SUMS.txt` and web `SHA256SUMS` describe the earlier distributed archive and its original generated files; use the new CI artifacts for the current static build.

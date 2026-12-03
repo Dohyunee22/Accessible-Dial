@@ -82,3 +82,12 @@ config.local.h
 *.pem
 *.key
 *.zip
+
+# Accessible Dial generated SIL files
+/hardware-handover/web/white-studio-minimal/site/index.html
+/hardware-handover/web/white-studio-minimal/site/core.wasm
+/web/white-studio-minimal/site/index.html
+/web/white-studio-minimal/site/core.wasm
+__pycache__/
+*.pyc
+.pio/

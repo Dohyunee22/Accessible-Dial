@@ -1,21 +1,16 @@
-name: Portfolio web regression
+name: SIL build and regression
 on:
   push:
     branches: [main]
-    paths:
-      - 'hardware-handover/web/white-studio-minimal/**'
-      - '.github/workflows/portfolio-web-regression.yml'
+    tags: ['sil-*']
   pull_request:
-    paths:
-      - 'hardware-handover/web/white-studio-minimal/**'
-      - '.github/workflows/portfolio-web-regression.yml'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  web-core:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+  build-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: hardware-handover/web/white-studio-minimal
@@ -24,9 +19,57 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Test committed WebAssembly
+      - name: Install compiler
         run: |
-          node tests/test_core.cjs
-          node tests/test_concept.cjs
-          node tests/test_handover.cjs
-          node tests/test_blocks_web.cjs
+          sudo apt-get update
+          sudo apt-get install -y clang lld
+          clang++ --version
+          wasm-ld --version
+      - name: Build from source and run core regression
+        run: |
+          set -o pipefail
+          bash build.sh
+          for test in test_core test_concept test_handover test_blocks_web; do
+            node "tests/$test.cjs"
+          done
+      - name: Browser interaction regression
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ad-browser"
+          "$RUNNER_TEMP/ad-browser/bin/pip" install 'playwright==1.51.0'
+          "$RUNNER_TEMP/ad-browser/bin/playwright" install --with-deps chromium
+          "$RUNNER_TEMP/ad-browser/bin/python" tests/white_blocks_browser.py
+      - name: Package static site
+        run: |
+          python3 -m zipfile -c "$RUNNER_TEMP/accessible-dial-web.zip" site
+          cd "$RUNNER_TEMP"
+          sha256sum accessible-dial-web.zip > accessible-dial-web.zip.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: accessible-dial-web
+          path: |
+            ${{ runner.temp }}/accessible-dial-web.zip
+            ${{ runner.temp }}/accessible-dial-web.zip.sha256
+          if-no-files-found: error
+          retention-days: 30
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/sil-')
+    needs: build-test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: accessible-dial-web
+      - name: Publish tested bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          sha256sum -c accessible-dial-web.zip.sha256
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" accessible-dial-web.zip accessible-dial-web.zip.sha256 --clobber
+          else
+            gh release create "$RELEASE_TAG" accessible-dial-web.zip accessible-dial-web.zip.sha256 --verify-tag --title "$RELEASE_TAG" --notes 'Source-built WebAssembly SIL virtual lab; core and browser interaction checks passed. Serve the extracted site directory over HTTP.'
+          fi

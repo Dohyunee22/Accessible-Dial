@@ -4,7 +4,7 @@ The web application was designed as an interaction test environment, not a marke
 
 ## Build pipeline
 
-The [web project](../../hardware-handover/web/white-studio-minimal/README.md) contains the selected C++ headers, a virtual adapter in `source/bridge.cpp`, a static HTML template and `build.sh`. The build uses clang's wasm32 target, wasm-ld and a freestanding C++ environment. Feature flags select the same rotary, time, context, sonic and Blocks services used by the release. Python embeds the compiled binary and original design-board image in the HTML template. The separate `site/core.wasm` is kept for the Node test suite.
+The [web project](../../hardware-handover/web/white-studio-minimal/README.md) contains the selected C++ headers, a virtual adapter in `source/bridge.cpp`, a static HTML template and `build.sh`. The build uses clang's wasm32 target, wasm-ld and a freestanding C++ environment. Feature flags select the same rotary, time, context, sonic and Blocks services used by the release. The source-first build emits `site/core.wasm` and copies the HTML template to `site/index.html`. The browser fetches WASM over HTTP and uses a relative URL for the original design board. Both generated files are ignored by Git; original media remain versioned build inputs. CI builds from C++ source, runs the Node suites and packages the complete static site for artifacts and tagged releases.
 
 This allows the site to be deployed as static files on Netlify without a server-side controller. It does not use the full Arduino firmware or access an MQTT broker. The bridge supplies virtual time, link state, simulated ambient input, receiver reports and display/audio capability flags.
 
@@ -24,6 +24,6 @@ SVG is used for scalable visual presentation, with the controller supplying stat
 
 ## Reproducible checks
 
-The Node suites check the committed standalone WASM. Browser tests exercise actual DOM interaction, width and video behavior. Recorded independent verification also rebuilt HTML and WASM and compared the bytes with the delivered release. These are three distinct checks: algorithm regression, browser presentation and build reproduction.
+The Node suites check freshly built standalone WASM. Browser tests exercise actual DOM interaction, width and video behavior. Recorded pre-migration verification rebuilt the earlier self-contained HTML and WASM; the current migration changes HTML packaging, not C++ behavior. These are three distinct checks: algorithm regression, browser presentation and build reproduction.
 
 The public demo is available at [Accessible Dial White Studio](https://accessible-dial-white.netlify.app/). The [source template](../../hardware-handover/web/white-studio-minimal/source/index.template.html), [bridge](../../hardware-handover/web/white-studio-minimal/source/bridge.cpp), [build script](../../hardware-handover/web/white-studio-minimal/build.sh) and [test directory](../../hardware-handover/web/white-studio-minimal/tests/) provide reproducible evidence. See [verification](VERIFICATION.md) for commands and limitations.

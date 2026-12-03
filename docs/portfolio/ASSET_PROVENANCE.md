@@ -10,4 +10,4 @@ The portfolio uses release-source graphics instead of screen captures.
 | [Landscape film](../../hardware-handover/web/white-studio-minimal/site/assets/media/studio-groove-16x9.mp4) | Existing MP4, unchanged; thumbnail extracted from the film in the prior update. |
 | [Portrait film](../../hardware-handover/web/white-studio-minimal/site/assets/media/studio-groove-9x16.mp4) | Existing MP4, unchanged; thumbnail extracted from the film in the prior update. |
 
-Source: [released web HTML](../../hardware-handover/web/white-studio-minimal/site/index.html). The standalone header is a source-derived export, not a previously supplied standalone logo file. The brand films and concept illustration are design assets, not recordings of physical device validation.
+Source: [web source template](../../hardware-handover/web/white-studio-minimal/source/index.template.html). The standalone header is a source-derived export, not a previously supplied standalone logo file. The brand films and concept illustration are design assets, not recordings of physical device validation.

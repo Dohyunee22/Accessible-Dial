@@ -6,7 +6,7 @@ White & Blocks — software integration milestone, December 2026.
 
 A physical dial need not be tied to one output device. In the proposed architecture, the ESP32-S3 Sender is responsible for interaction, input validation, local services and presentation. A separate ESP32 Receiver is responsible for the connected output and its reported state. The sender can request a change without treating publication as proof of application. Local applications can advance independently of a remote lighting request.
 
-The split also permits software testing in stages: pure logic, platform adapters, virtual transport and finally a supervised physical integration. It does not eliminate electrical, timing or network dependencies.
+The split also permits software testing in stages: pure logic, platform adapters, virtual transport and finally a supervised physical integration. The subsequent acceptance stage covers electrical compatibility, timing and network behavior.
 
 ## Hardware roles and evidence
 
@@ -21,7 +21,7 @@ The split also permits software testing in stages: pure logic, platform adapters
 | Ambient sensor | Environmental data for contextual preferences | Relative ADC classification; not calibrated lux. Default physical configuration is disabled. |
 | Active haptic assembly | Intended additional modality for tactile interaction | Not part of the active motor-free software candidate; separate supervised integration and validation remain pending. |
 
-The project preserves a read-only `Handover::Observation` structure for diagnostics. Its page, mode, option, desired/applied values and availability fields express software state. It is not a real-time inter-task interface or physical control authorization. The [handoff contract](../../hardware-handover/docs/HANDOFF_CONTRACT_KR.md) describes this distinction and the protocol scope.
+The project preserves a read-only `Handover::Observation` structure for diagnostics. Its page, mode, option, desired/applied values and availability fields express software state. It provides diagnostic visibility; physical control remains within the device adapter. The [handoff contract](../../hardware-handover/docs/HANDOFF_CONTRACT_KR.md) describes this distinction and the protocol scope.
 
 ## What adaptive means here
 
