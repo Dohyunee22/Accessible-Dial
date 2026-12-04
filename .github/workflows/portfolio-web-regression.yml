@@ -28,6 +28,9 @@ jobs:
           sudo apt-get install -y clang lld
           clang++ --version
           wasm-ld --version
+      - name: Check tracked source and generated outputs
+        working-directory: .
+        run: python3 tools/audit_source_tree.py
       - name: Build from source and run core regression
         run: |
           set -o pipefail

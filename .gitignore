@@ -91,3 +91,6 @@ config.local.h
 __pycache__/
 *.pyc
 .pio/
+
+# Generated SIL and replay outputs
+/tools/angle-input-porting/.build/

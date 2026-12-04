@@ -1,9 +1,14 @@
-# Source ownership and release boundary
+# Source layout
 
-The current integration candidate lives in [`hardware-handover/`](../../hardware-handover/). Its firmware tree is the maintained source for shared interaction and state modules. The SIL adapter is in [`web/white-studio-minimal`](../../hardware-handover/web/white-studio-minimal/) within that tree. The root-level legacy web and firmware paths are historical development snapshots; do not use them as the current integration target.
+Use [`hardware-handover/`](../../hardware-handover/) for the current firmware candidate. Its [`web/white-studio-minimal/`](../../hardware-handover/web/white-studio-minimal/) directory is the maintained browser simulator. The root `firmware/` and `web/` trees are earlier snapshots.
 
-The [header map](../../hardware-handover/web/white-studio-minimal/source/shared_headers.json) resolves 15 common headers at build time. A temporary include directory maintains the original include layout. `context_services.h` and `sonic_wire.h` have web-specific differences and remain local. This revision does not modify the physical firmware. Historical baseline files and manifests are retained where needed for regression or historical reproducibility.
+The [header map](../../hardware-handover/web/white-studio-minimal/source/shared_headers.json) maps 15 shared headers to Sender and Receiver sources. `build.sh` copies them into a temporary include directory. Only `context_services.h` and `sonic_wire.h` are kept as web-specific headers.
 
-Generated HTML and WASM are ignored. Original design and film files remain versioned inputs. The [SIL workflow](../../.github/workflows/portfolio-web-regression.yml) compiles, tests and packages the canonical web application. Tagged releases publish verified packages and checksums. The published [sil-v1.0.0](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/releases/tag/sil-v1.0.0) remains a fixed baseline; new tested revisions use new tags.
+The [angle replay tool](../../tools/angle-input-porting/README.md) also builds against the maintained sources. Neither tool stores its generated WASM in Git. The original design assets remain versioned.
 
-A duplicate legacy web mirror is eligible for removal only when every tracked file has an identical canonical counterpart. If a divergence or an active reference exists, retain the mirror until that dependency is resolved. Git history and prior tags remain intact. Language statistics are a consequence of maintained source ownership, not a target metric.
+The [SIL workflow](../../.github/workflows/portfolio-web-regression.yml) produces the release ZIP and checksum. [v1.0.0](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/releases/tag/sil-v1.0.0) and [v1.1.0](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/releases/tag/sil-v1.1.0) are retained as fixed versions. Historical copies and their test records remain in place where referenced.
+
+
+## Generated artifacts
+
+The source templates load the compiled WASM and original media as separate resources. Generated HTML, WASM and replay build products are ignored. Original media remain versioned as source assets. Run `python3 tools/audit_source_tree.py` at the repository root to verify the tracked paths and report file-extension byte totals; these are not GitHub Linguist percentages.
