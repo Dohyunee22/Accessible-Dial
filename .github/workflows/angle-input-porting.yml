@@ -1,0 +1,26 @@
+name: Angle input porting regression
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install host and WebAssembly compilers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld g++
+      - name: Build and verify angle replay
+        run: bash tools/angle-input-porting/test.sh
