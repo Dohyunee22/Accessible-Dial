@@ -42,6 +42,7 @@ jobs:
           "$RUNNER_TEMP/ad-browser/bin/pip" install 'playwright==1.51.0'
           "$RUNNER_TEMP/ad-browser/bin/playwright" install --with-deps chromium
           "$RUNNER_TEMP/ad-browser/bin/python" tests/white_blocks_browser.py
+          "$RUNNER_TEMP/ad-browser/bin/python" tests/bench_browser.py
       - name: Package static site
         run: |
           python3 -m zipfile -c "$RUNNER_TEMP/accessible-dial-web.zip" site

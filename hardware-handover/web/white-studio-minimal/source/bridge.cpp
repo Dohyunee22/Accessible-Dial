@@ -438,4 +438,34 @@ int pixel(int i){return i>=0&&i<72?matrixFrame.pixels[i/9][i%9]:0;}
 int sample(int i){return i>=0&&i<view.frame.count?view.frame.samples[i]:0;}
 int audioHz(int i){return i>=0&&i<audioPattern.count?audioPattern.notes[i].hz:0;}
 int audioMs(int i){return i>=0&&i<audioPattern.count?audioPattern.notes[i].duration:0;}
+// Isolated Receiver bench preview: never changes the rotary controller or transport.
+static MatrixExt::Frame benchFrame;
+static audio::Pattern benchPattern;
+int benchMatrix(int mode,int value){
+ if(mode<0||mode>=15||value<0||value>100)return 0;
+ benchFrame=MatrixExt::Frame{};
+ if(mode==0){auto f=brightnessFrame(value);for(int y=0;y<8;++y)for(int x=0;x<9;++x)benchFrame.put(x,y,f.pixels[y][x]?60:0);}
+ else benchFrame=MatrixExt::build(MatrixExt::Mode(mode),value,MatrixExt::Link::Local,false,0);
+ return 1;
+}
+int benchPixel(int i){return i>=0&&i<72?benchFrame.pixels[i/9][i%9]:0;}
+int benchAudio(int i){
+ using C=Sonic::Cue;
+ static const C cues[]={C::Up,C::Down,C::Enter,C::Option,C::Applied,C::Cancel,C::Warning};
+ benchPattern=audio::Pattern{};
+ if(i>=0&&i<7)benchPattern=Sonic::cue(cues[i]);
+ else if(i==7)benchPattern=Sonic::brightness(50,0);
+ else if(i==8)benchPattern=Sonic::brightness(50,100);
+ else if(i==9)benchPattern=Sonic::cue(C::Trout);
+ else if(i==10)benchPattern=Sonic::cue(C::Secret);
+ else if(i>=11&&i<=18)benchPattern=Sonic::cue(C(int(C::Note0)+i-11));
+ else if(i==19){const uint16_t hz[]={261,294,330,349,392,440,494,523};for(auto h:hz)audio::append(benchPattern,h,500);}
+ else if(i>=20&&i<=22)benchPattern=audio::exact((i-20)*50);
+ else if(i==23)benchPattern=audio::changed();
+ else if(i==24||i==25)benchPattern=audio::endpoint((i-24)*100);
+ else if(i>=26&&i<=28)audio::append(benchPattern,261+(i-26)*50*262/100,180);
+ return benchPattern.count;
+}
+int benchHz(int i){return i>=0&&i<benchPattern.count?benchPattern.notes[i].hz:0;}
+int benchMs(int i){return i>=0&&i<benchPattern.count?benchPattern.notes[i].duration:0;}
 }
