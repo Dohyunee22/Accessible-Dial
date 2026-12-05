@@ -109,3 +109,23 @@ Open http://127.0.0.1:8000. Generated HTML and WASM are kept out of Git; tagged 
 ## Project scope
 
 Software and interface integration: interaction requirements, controller and browser integration, test coordination and release preparation. [Project responsibilities](CONTRIBUTIONS.md) · [Development history](docs/portfolio/DEVELOPMENT_MILESTONES.md)
+
+## Hardware demonstration — 2026-12-05
+
+The Receiver completed a full USB bench demonstration.
+
+| Validation | Result |
+|---|---|
+| Matrix detection recovery | PASS |
+| Applied command responses | 70/70 |
+| Matrix mode selection | 15/15 |
+| Audio audition | 29 patterns x 2 cycles |
+| Invalid input rejection | 3/3 |
+| State preservation | PASS |
+| Full demonstration | EXIT 0 |
+
+The second demonstration was interrupted by USB
+disconnection after audio playback. Touch remained disabled.
+Physical optical and acoustic acceptance remains pending.
+
+[Detailed validation](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md)

@@ -26,3 +26,24 @@ See [USB-only diagnostic tools](../../tools/hardware-validation/README.md). The 
 ## Open acceptance items
 
 Optical matrix and RGB output, acoustic frequency/level and listening confirmation, touch response, CdS connection, actual Sender/rotary/LCD integration, MQTT/Node-RED runtime, long-duration reliability and active haptics remain unverified in the supplied evidence. Final product firmware and diagnostic firmware are distinct. Historical SIL release/tag and its acceptance records are unchanged.
+
+## Film demonstration follow-up — 2026-12-05
+
+- Sound audition firmware upload: successful.
+- Flash-write verification: successful.
+- Matrix status recovered from missing to ok.
+- First demonstration: EXIT 0.
+- Applied responses: 70/70.
+- Matrix mode selection: 15/15.
+- Matrix 9x8 diagnostic command: acknowledged.
+- Audio software completions: 29/29 per cycle.
+- Two additional complete audio cycles recorded.
+- Invalid range, input and matrix mode rejected.
+- Previous setting preserved at 50%.
+- Final setting restored to 0%; Matrix off acknowledged.
+- Touch: raw=12, enabled=0; response not verified.
+- Second demonstration: USB disconnected; EXIT 1.
+- Second-run cleanup could not be confirmed.
+
+These are command-level results, not independent
+optical, acoustic or system acceptance measurements.
