@@ -44,3 +44,7 @@ Five Node suites run against the new WASM. See the [web README](../../hardware-h
 The SIL baseline covers deterministic logic and browser interaction. Target compilation, physical display/output measurement, communication latency, ambient sensing, active haptics and accessibility evaluation have separate acceptance criteria.
 
 [Hardware demonstration evidence plan](HARDWARE_DEMO.md).
+
+## Receiver bench milestone (2026-12-05)
+
+Later operator logs confirm both target builds and partial USB-only Receiver testing at baseline `b8a3576`. This supersedes the earlier *build not verified* status for that later baseline only, without rewriting historical SIL release records. [Detailed evidence and limits](RECEIVER_HARDWARE_VALIDATION.md).

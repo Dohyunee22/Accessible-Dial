@@ -75,3 +75,7 @@ Open http://127.0.0.1:8000. Generated HTML and WASM are kept out of Git; tagged 
 ## Project scope
 
 Software and interface integration: interaction requirements, controller and browser integration, test coordination and release preparation. [Project responsibilities](CONTRIBUTIONS.md) · [Development history](docs/portfolio/DEVELOPMENT_MILESTONES.md)
+
+## Receiver hardware validation (2026-12-05)
+
+Both ESP32 targets compiled successfully. USB-only Receiver diagnostics reported 101/101 setting sweep, 50/50 repeated commands and 158/158 matrix status responses. Temporary audio audition completed three 29-pattern cycles. These are command-level results; full optical, acoustic and end-to-end hardware verification remains open. REAL CUBE is excluded; CdS is planned. [Evidence and limitations](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md) · [Diagnostic tools](tools/hardware-validation/README.md)
