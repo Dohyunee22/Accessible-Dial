@@ -2,7 +2,9 @@
 
 <img src="docs/portfolio/media/white-studio-banner.svg" alt="Accessible Dial — White Studio" width="360" />
 
-ESP32-S3 · C++ · WebAssembly · MQTT
+ESP32-S3 / ESP32 · Embedded C++ · WebAssembly · MQTT
+
+Rotary-first interaction · Shared firmware logic · Reproducible verification
 
 [![SIL build](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/portfolio-web-regression.yml/badge.svg?branch=main)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/portfolio-web-regression.yml) [![Angle input tests](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/angle-input-porting.yml/badge.svg?branch=main)](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/workflows/angle-input-porting.yml)
 
@@ -11,6 +13,14 @@ ESP32-S3 · C++ · WebAssembly · MQTT
 Accessible Dial is a rotary interface developed for an embedded systems course in 2026. A single dial navigates menus, adjusts connected-device settings and operates local applications. Input handling and output state are separated so the interaction logic can be tested before integrating physical peripherals.
 
 The browser lab uses selected firmware C++ modules compiled to WebAssembly for software-in-the-loop (SIL) testing.
+
+**Current milestone:** SIL v1.1.0 verified; both ESP32 targets built; partial USB-only Receiver bench validation recorded on December 5, 2026. Physical Sender integration and full system acceptance remain open.
+
+| Target builds | Receiver setting sweep | Repeated commands | Audio audition |
+| :---: | :---: | :---: | :---: |
+| **2 / 2** | **101 / 101** | **50 / 50** | **29 patterns × 3 completed cycles** |
+
+[Hardware evidence](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md) · [Diagnostic tools](tools/hardware-validation/README.md)
 
 ## Demo
 
@@ -29,12 +39,12 @@ flowchart LR
     I[Rotary input] --> A[Input adapter]
     A --> C[C++ controller]
     C --> L[LCD / local services]
-    C -->|MQTT request| R[Receiver]
+    C -->|MQTT request| R[ESP32 Receiver]
     R -->|State report| C
     C -. Shared modules .-> W[WASM / SIL lab]
 ```
 
-The diagram shows the firmware structure and its shared SIL model. The browser supplies virtual input, time and receiver reports.
+The diagram shows the intended firmware structure and its shared SIL model. The ESP32-S3 Sender owns interaction and display state; the ESP32 Receiver owns connected outputs and state reports. The browser supplies virtual input, time and receiver reports. Physical MQTT integration is not yet verified.
 
 ## Implementation
 
@@ -46,7 +56,9 @@ The diagram shows the firmware structure and its shared SIL model. The browser s
 
 ## Verification
 
-| Check | Coverage at SIL v1.1.0 |
+### Software-in-the-loop — v1.1.0
+
+| Check | Coverage |
 |---|---|
 | Core regression | 5 suites; 20,000 fixed-seed virtual events |
 | Menu navigation | 88 non-Light routes, including guarded actions |
@@ -55,9 +67,31 @@ The diagram shows the firmware structure and its shared SIL model. The browser s
 
 [Release CI run](https://github.com/Dohyunee22/Adaptive-Interface-Engineering/actions/runs/47157536520) · [Test records](docs/portfolio/VERIFICATION.md)
 
-The verified milestone is SIL v1.1.0. Target compilation and physical integration have separate acceptance criteria.
+### Target build and Receiver bench — 2026-12-05
 
-## Build & run
+| Check | Result | Evidence scope |
+|---|---:|---|
+| ESP32-S3 Sender target build | PASS | Cross-compilation; RAM 7.4%, program flash 14.3% |
+| ESP32 Receiver target build | PASS | Cross-compilation; RAM 8.7%, program flash 30.7% |
+| Kepler-ESP-A deployment | PASS | Upload, flash-write verification and earlier startup logs |
+| PWM setting sweep | 101/101 | UART-reported setting and 8-bit duty value |
+| Repeated setting commands | 50/50 | Observed command-level success in this trial |
+| Applied records | 158/158 | Sequence continuity and Matrix status reported as `ok` |
+| Audio audition | 87 completed executions | 29 patterns across 3 complete cycles in a temporary test build |
+
+The Receiver transcript contains 188 passing records from a partial diagnostic run. These overlapping counts are not independent reliability trials. PWM duty reports do not establish measured waveforms or optical output; audio completion does not establish acoustic accuracy. The temporary audition build was replaced by the standard diagnostic firmware; the last restore log ends at reset.
+
+[Detailed bench report](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md) · [Receiver result records](docs/portfolio/evidence/2026-12-05/receiver_partial_results.csv) · [Reproducible USB diagnostics](tools/hardware-validation/README.md)
+
+### Acceptance status
+
+- **Verified within recorded scope:** SIL regression, both target builds, Receiver upload/startup and the recorded UART command tests.
+- **Pending:** physical RGB/Matrix and acoustic measurements, touch response, CdS ambient sensing, Sender rotary/LCD integration, live MQTT/Node-RED communication, long-duration stability and active haptics.
+- **Excluded:** REAL CUBE environmental sensing. CdS remains the planned ambient-light input.
+
+SIL release evidence, bench evidence and final system acceptance are maintained separately.
+
+## Build & run — SIL
 
 Requirements: clang++ with wasm32 support, wasm-ld, Node.js 22 and Python 3.
 
@@ -75,7 +109,3 @@ Open http://127.0.0.1:8000. Generated HTML and WASM are kept out of Git; tagged 
 ## Project scope
 
 Software and interface integration: interaction requirements, controller and browser integration, test coordination and release preparation. [Project responsibilities](CONTRIBUTIONS.md) · [Development history](docs/portfolio/DEVELOPMENT_MILESTONES.md)
-
-## Receiver hardware validation (2026-12-05)
-
-Both ESP32 targets compiled successfully. USB-only Receiver diagnostics reported 101/101 setting sweep, 50/50 repeated commands and 158/158 matrix status responses. Temporary audio audition completed three 29-pattern cycles. These are command-level results; full optical, acoustic and end-to-end hardware verification remains open. REAL CUBE is excluded; CdS is planned. [Evidence and limitations](docs/portfolio/RECEIVER_HARDWARE_VALIDATION.md) · [Diagnostic tools](tools/hardware-validation/README.md)
